@@ -17,7 +17,7 @@ export default function AnimePage() {
     } catch(e) { setError(e.message); } finally { setLoading(false); }
   }
   async function detail(item) {
-    setSelected(item); setLoading(true); setError("");
+    setSelected(item); setCustomVideo(null); setVideoUrl(""); setVideoError(""); setLoading(true); setError("");
     try {
       const r=await fetch("/api/anime?action=detail&id="+item.id), d=await r.json();
       if(!r.ok) throw new Error(d.error||"Detail gagal dimuat.");
@@ -57,7 +57,7 @@ export default function AnimePage() {
       {!loading&&!items.length&&!error&&<div className="comic-state">Tidak ada hasil. Coba judul lain.</div>}
       {offset+20<total&&<div className="donghua-more"><button onClick={()=>load(query,offset+20,true)} disabled={loading}>Muat lebih banyak</button></div>}
     </> : <section className="comic-detail">
-      <button className="text-back" onClick={()=>setSelected(null)}>← Kembali ke katalog</button>
+      <button className="text-back" onClick={()=>{setSelected(null);setCustomVideo(null);setVideoUrl("");setVideoError("");}}>← Kembali ke katalog</button>
       <div className="detail-layout"><div className="detail-cover">{selected.poster?<img src={selected.poster} alt={selected.title}/>:<span>ア</span>}</div><div className="detail-info"><div className="comic-kicker">ANIME DETAILS</div><h2>{selected.title}</h2>{selected.altTitle&&<p>{selected.altTitle}</p>}
       <div className="donghua-stats"><span>{selected.status}</span><span>{selected.subtype}</span><span>{selected.episodes||"?"} episode</span><span>{selected.year||"Tahun tidak diketahui"}</span>{selected.rating&&<span>Rating {selected.rating}</span>}</div>
       <p>{selected.synopsis||"Sinopsis belum tersedia."}</p><div className="detail-actions"><a className="donghua-link" href={selected.url} target="_blank" rel="noreferrer">Detail di Kitsu ↗</a></div></div></div>
