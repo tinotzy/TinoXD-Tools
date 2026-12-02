@@ -4,24 +4,28 @@ import { useEffect } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
-const selectors = [
+const introSelectors = [
+  ".tx-header",
   ".tx-hero-copy > *",
   ".tx-hero-aside",
+  ".comic-hero > *",
+  ".comic-tabs",
+  ".comic-search",
+  ".anime-watch-heading",
+  ".anime-watch",
+  ".reader-top",
+];
+
+const revealSelectors = [
   ".tx-section-title",
   ".tx-browser",
   ".tx-tool",
   ".tx-about > *",
-  ".comic-hero > *",
-  ".comic-tabs",
-  ".comic-search",
   ".comic-section-head",
   ".manga-card",
   ".detail-layout",
   ".chapter-list > button",
-  ".anime-watch-heading",
-  ".anime-watch",
   ".anime-episode-panel",
-  ".reader-top",
   ".donghua-stats > span",
   ".feature-band",
   ".tool-card",
@@ -39,15 +43,41 @@ export default function ScrollMotion({ children }) {
 
     let frame = 0;
     let disposed = false;
+    const introElements = new Set();
+
+    const playIntro = () => {
+      introSelectors.forEach((selector) => {
+        root.querySelectorAll(selector).forEach((element) => {
+          if (element.dataset.gsapIntro === "done") return;
+          element.dataset.gsapIntro = "done";
+          introElements.add(element);
+          gsap.fromTo(
+            element,
+            { autoAlpha: 0, y: 18 },
+            {
+              autoAlpha: 1,
+              y: 0,
+              duration: 0.68,
+              ease: "power2.out",
+              clearProps: "opacity,visibility,transform",
+              delay: Math.min(introElements.size * 0.055, 0.28),
+            }
+          );
+        });
+      });
+    };
 
     const reveal = () => {
       if (disposed) return;
 
-      selectors.forEach((selector) => {
+      revealSelectors.forEach((selector) => {
         root.querySelectorAll(selector).forEach((element, index) => {
-          if (element.dataset.gsapReveal === "done") return;
-          element.dataset.gsapReveal = "done";
+          if (
+            element.dataset.gsapReveal === "done" ||
+            introElements.has(element)
+          ) return;
 
+          element.dataset.gsapReveal = "done";
           gsap.fromTo(
             element,
             { autoAlpha: 0, y: 22 },
@@ -71,11 +101,15 @@ export default function ScrollMotion({ children }) {
       ScrollTrigger.refresh();
     };
 
+    playIntro();
     reveal();
 
     const observer = new MutationObserver(() => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(reveal);
+      frame = requestAnimationFrame(() => {
+        playIntro();
+        reveal();
+      });
     });
 
     observer.observe(root, { childList: true, subtree: true });
@@ -106,6 +140,7 @@ export default function ScrollMotion({ children }) {
       ScrollTrigger.getAll().forEach((trigger) => {
         if (root.contains(trigger.trigger)) trigger.kill();
       });
+      gsap.killTweensOf([...introElements]);
     };
   }, []);
 
