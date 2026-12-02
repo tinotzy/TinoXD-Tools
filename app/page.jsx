@@ -87,7 +87,8 @@ export default function Home(){
     const params=new URLSearchParams({action});
     if(name==="DNS Lookup")params.set("domain",input.trim());
     if(name==="Website Response Checker"||name==="Link Redirect Checker")params.set("url",input.trim());
-    const response=await fetch("/api/internet?"+params.toString());
+    const endpoint=name==="Link Redirect Checker"?"/api/redirect":"/api/internet";
+    const response=await fetch(endpoint+"?"+params.toString());
     const data=await response.json();
     if(!response.ok)throw new Error(data.error||"Pemeriksaan gagal.");
     setOutput(JSON.stringify(data,null,2));return;
