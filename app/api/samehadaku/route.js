@@ -1,5 +1,6 @@
 const LEGACY = "https://samehadaku-rest-api.herokuapp.com";
 const SANKA = "https://www.sankavollerei.web.id";
+const IKHLAS = "https://ikhlasapi.web.id";
 const CACHE = "public, s-maxage=90, stale-while-revalidate=180";
 
 function reply(data, status = 200) {
@@ -76,13 +77,15 @@ function listFrom(data) {
 function normalizeItem(item) {
   const title = item?.title || item?.name || item?.judul || item?.anime_title || "Anime tanpa judul";
   // Prefer a real slug or detail permalink over a generic numeric database ID.
+  const rawUrl = item?.detailUrl || item?.detail_url || item?.animeUrl || item?.anime_url || item?.animeLink || item?.anime_link || item?.permalink || item?.originalLink || item?.url || item?.link || item?.href || "";
+  const sourceUrl = typeof rawUrl === "string" && /^https?:\/\//i.test(rawUrl) ? rawUrl : "";
   const rawSlug = item?.slug || item?.linkId || item?.animeId || item?.detailUrl || item?.detail_url ||
     item?.animeUrl || item?.anime_url || item?.animeLink || item?.anime_link ||
     item?.link_episode || item?.permalink || item?.originalLink || item?.url || item?.link || item?.href || item?.id || "";
   let slug = String(rawSlug);
   try { if (/^https?:\/\//i.test(slug)) slug = new URL(slug).pathname.split("/").filter(Boolean).at(-1) || ""; } catch { slug = ""; }
   const image = item?.image || item?.cover || item?.thumbnail || item?.poster || item?.img || item?.gambar || "";
-  return { title, slug, image, type: item?.type || item?.status || item?.episode || item?.latestEpisode || "", rating: item?.rating || "", synopsis: item?.synopsis || item?.description || "" };
+  return { title, slug, sourceUrl, image, type: item?.type || item?.status || item?.episode || item?.latestEpisode || "", rating: item?.rating || "", synopsis: item?.synopsis || item?.description || "" };
 }
 export async function GET(request) {
   const { searchParams } = new URL(request.url);
@@ -111,6 +114,15 @@ export async function GET(request) {
       return reply({ data: list.map(normalizeItem), source: result.source, rawCount: list.length });
     }
     if (action === "detail") {
+      const rawSourceUrl = (searchParams.get("url") || "").trim();
+      let sourceUrl = "";
+      if (rawSourceUrl) {
+        const parsed = new URL(rawSourceUrl);
+        if (parsed.protocol !== "https:" || !["samehadaku.vip", "samehadaku.ca", "v1.samehadaku.how", "samehadaku.blog", "samehadaku.org"].includes(parsed.hostname)) {
+          return reply({ error: "URL detail anime dari sumber tidak valid." }, 400);
+        }
+        sourceUrl = parsed.href;
+      }
       const requested = cleanPath(searchParams.get("slug"));
       const slugFromUrl = (value) => {
         try {
@@ -124,6 +136,7 @@ export async function GET(request) {
       };
       const titleQuery = "Kikansha no Mahou wa Tokubetsu desu Season 2";
       const detailUrls = [
+        ...(sourceUrl ? [IKHLAS + "/api/anime/samehadaku/detail?url=" + encodeURIComponent(sourceUrl)] : []),
         SANKA + "/anime/samehadaku/detail/" + encodeURIComponent(requestedSlug),
         LEGACY + "/anime/" + encodeURIComponent(requestedSlug)
       ];
