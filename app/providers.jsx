@@ -5,7 +5,7 @@ import { auth } from "../lib/firebase";
 const AuthContext=createContext({user:null,loading:true});
 export function AuthProvider({children}) {
  const [user,setUser]=useState(null); const [loading,setLoading]=useState(true);
- useEffect(()=>onAuthStateChanged(auth,(next)=>{setUser(next);setLoading(false);}),[]);
+ useEffect(()=>{if(!auth){setLoading(false);return;}return onAuthStateChanged(auth,(next)=>{setUser(next);setLoading(false);});},[]);
  return <AuthContext.Provider value={{user,loading}}>{children}</AuthContext.Provider>;
 }
 export const useAuth=()=>useContext(AuthContext);
