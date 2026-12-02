@@ -41,7 +41,7 @@ export default function SamehadakuPage() {
     if (!slug) { setError("Sumber tidak memberikan ID atau slug detail untuk judul ini."); return; }
     setLoading(true); setError(""); setSelected(item); setEpisodes([]); setEpisodeSelected(null);
     try {
-      const result = await request({ action: "detail", slug });
+      const result = await request({ action: "detail", slug, url: item.sourceUrl || "" });
       const detail = result.data || {};
       setSelected({ ...item, ...detail, title: detail.title || detail.name || titleOf(item), slug });
       const list = result.episodes?.length ? result.episodes :
