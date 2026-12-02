@@ -42,22 +42,36 @@ async function firstNonEmptyList(urls, selectors = []) {
       if (Array.isArray(list) && list.length) {
         return { data, list, source: entry.url.startsWith(SANKA) ? "Sankavollerei" : "Samehadaku API lama" };
       }
-      errors.push("Endpoint aktif tetapi tidak mengirim daftar anime: " + new URL(entry.url).pathname);
-    } catch (error) { errors.push(error.message); }
+      errors.push(new URL(entry.url).host + new URL(entry.url).pathname + ": respons JSON tidak berisi daftar anime yang dikenali");
+    } catch (error) {
+      errors.push(new URL(entry.url).host + new URL(entry.url).pathname + ": " + error.message);
+    }
   }
-  throw new Error(errors.at(-1) || "Sumber API belum mengirim daftar anime.");
-}
-function unwrap(data) {
-  return data?.data ?? data?.result ?? data?.results ?? data;
+  throw new Error(errors.join(" | ") || "Sumber API belum mengirim daftar anime.");
 }
 function listFrom(data) {
-  const value = unwrap(data);
-  if (Array.isArray(value)) return value;
-  for (const key of ["anime", "items", "list", "results", "data", "ongoing", "latest", "season"]) {
-    if (Array.isArray(value?.[key])) return value[key];
+  const preferred = ["anime", "items", "list", "results", "ongoing", "latest", "season", "data"];
+  function find(value, depth = 0) {
+    if (Array.isArray(value)) return value;
+    if (!value || typeof value !== "object" || depth > 5) return null;
+    for (const key of preferred) {
+      if (Array.isArray(value[key]) && value[key].length) return value[key];
+    }
+    for (const key of preferred) {
+      if (value[key] && typeof value[key] === "object") {
+        const nested = find(value[key], depth + 1);
+        if (nested?.length) return nested;
+      }
+    }
+    for (const [key, child] of Object.entries(value)) {
+      if (!preferred.includes(key) && child && typeof child === "object") {
+        const nested = find(child, depth + 1);
+        if (nested?.length) return nested;
+      }
+    }
+    return [];
   }
-  if (Array.isArray(data?.data?.anime)) return data.data.anime;
-  return [];
+  return find(data) || [];
 }
 function normalizeItem(item) {
   const title = item?.title || item?.name || item?.judul || item?.anime_title || "Anime tanpa judul";
