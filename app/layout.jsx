@@ -1,5 +1,5 @@
 import "./globals.css";
-import ScrollMotion from "./components/ScrollMotion";
+import ScrollMotion from "./components/ScrollMotion.jsx";
 
 export const metadata = {
   title: "TinoTools — Tools that make work easier",
