@@ -535,3 +535,24 @@ body{background:#0e0f15!important;color:#f0eff6;font-family:Inter,ui-sans-serif,
 .tx-footer .tx-mark{width:27px;height:27px;font-size:13px}
 @media(max-width:900px){.tx-hero{grid-template-columns:minmax(0,1fr) 230px;gap:30px}.tx-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tx-browser{align-items:stretch;flex-direction:column}.tx-search{max-width:none}.tx-categories{justify-content:flex-start}}
 @media(max-width:620px){.tx-wrap{width:calc(100% - 30px)}.tx-header{height:66px}.tx-header nav{gap:15px}.tx-online{display:none}.tx-header nav a{font-size:11px}.tx-hero{grid-template-columns:1fr;gap:25px;padding:58px 0 45px}.tx-hero h1{font-size:clamp(45px,12vw,64px);letter-spacing:-2.7px}.tx-hero-copy>p{font-size:13px}.tx-hero-aside{padding:17px}.tx-hero-aside strong{font-size:49px;margin:10px 0 2px}.tx-directory{padding:44px 0 15px}.tx-section-title h2{font-size:26px}.tx-grid{grid-template-columns:1fr}.tx-tool{min-height:105px;padding:15px 13px}.tx-about{align-items:flex-start;flex-direction:column;gap:10px;margin:45px 0 30px;padding:20px 0}.tx-about h2{font-size:27px}.tx-about>p{margin:0}.tx-footer{align-items:flex-start;flex-direction:column;gap:12px}}
+
+
+/* Subtle interaction motion */
+.tx-home .tx-cta,.tx-home .tx-categories button,.tx-home .tx-search button,.tx-home .tx-tool,.tx-home .tx-tool-icon,.tx-home .tx-tool-arrow,.tx-home .tx-header nav a,.tx-home .primary-btn,.tx-home .secondary-btn,.tx-home .close{transition:transform .22s ease,background-color .22s ease,border-color .22s ease,color .22s ease,box-shadow .22s ease,opacity .22s ease}
+.tx-home .tx-cta:hover{transform:translateY(-2px);color:#fff;border-color:#c8b8f1}
+.tx-home .tx-cta:hover span{transform:translate(3px,-2px)}
+.tx-home .tx-cta:active,.tx-home .tx-categories button:active,.tx-home .primary-btn:active,.tx-home .secondary-btn:active{transform:scale(.97)}
+.tx-home .tx-categories button:hover{transform:translateY(-1px)}
+.tx-home .tx-tool{position:relative}
+.tx-home .tx-tool:hover{transform:translateY(-3px);background:#191824;box-shadow:inset 0 0 0 1px #49415e,0 9px 24px rgba(0,0,0,.18);z-index:1}
+.tx-home .tx-tool:hover .tx-tool-icon{transform:translateY(-2px) rotate(-4deg);background:#2b2540;border-color:#675887}
+.tx-home .tx-tool:hover .tx-tool-arrow{transform:translate(3px,-2px);color:#e1d5ff}
+.tx-home .tx-tool:active{transform:translateY(-1px) scale(.99)}
+.tx-home .tx-search:focus-within{border-color:#71618f;box-shadow:0 0 0 3px rgba(164,145,208,.09)}
+.tx-home .tx-search button:hover{color:#fff;transform:scale(1.12)}
+.tx-home .tx-header nav a:hover{transform:translateY(-1px)}
+.tx-home button:focus-visible{outline:2px solid #b5a4e9;outline-offset:3px}
+.tx-home .primary-btn:hover,.tx-home .secondary-btn:hover,.tx-home .close:hover{transform:translateY(-2px)}
+.tx-home .primary-btn:active,.tx-home .secondary-btn:active,.tx-home .close:active{transform:scale(.97)}
+@media(hover:none){.tx-home .tx-tool:hover{transform:none;box-shadow:none}.tx-home .tx-tool:active{background:#191824}}
+@media(prefers-reduced-motion:reduce){.tx-home *,.tx-home *::before,.tx-home *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
