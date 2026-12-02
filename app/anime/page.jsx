@@ -1,0 +1,50 @@
+"use client";
+import { useEffect, useState } from "react";
+
+export default function AnimePage() {
+  const [items,setItems]=useState([]), [query,setQuery]=useState(""), [selected,setSelected]=useState(null);
+  const [loading,setLoading]=useState(false), [error,setError]=useState(""), [offset,setOffset]=useState(0), [total,setTotal]=useState(0);
+
+  async function load(term=query,next=0,append=false) {
+    setLoading(true); setError("");
+    try {
+      const r=await fetch("/api/anime?q="+encodeURIComponent(term)+"&offset="+next), d=await r.json();
+      if(!r.ok) throw new Error(d.error||"Gagal memuat katalog.");
+      setItems(old=>append?[...old,...(d.data||[])]:d.data||[]); setTotal(d.total||0); setOffset(next);
+    } catch(e) { setError(e.message); } finally { setLoading(false); }
+  }
+  async function detail(item) {
+    setSelected(item); setLoading(true); setError("");
+    try {
+      const r=await fetch("/api/anime?action=detail&id="+item.id), d=await r.json();
+      if(!r.ok) throw new Error(d.error||"Detail gagal dimuat.");
+      setSelected(d.data);
+    } catch(e) { setError(e.message); } finally { setLoading(false); }
+  }
+  useEffect(()=>{load("",0);},[]);
+
+  return <main className="comic-page"><div className="comic-shell">
+    <header className="comic-nav"><a className="comic-brand" href="/"><span className="comic-logo">T</span> Tino<span>Tools</span></a><a className="back-home" href="/">← Kembali ke tools</a></header>
+    <section className="comic-hero"><div className="comic-kicker">TINOTOOLS ANIME LIBRARY</div><h1>Explore <span>Anime.</span></h1><p>Temukan anime, lihat detail, dan putar video resmi yang mendukung embed langsung.</p></section>
+    <div className="comic-tabs"><a className="donghua-tab active" href="/anime">Anime</a><a className="donghua-tab" href="/donghua">Donghua</a><a className="donghua-tab" href="/comics">Manga & Comic Reader</a></div>
+    {!selected ? <>
+      <form className="comic-search" onSubmit={e=>{e.preventDefault();load(query,0);}}><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Cari judul anime..."/><button disabled={loading}>Cari</button></form>
+      <div className="comic-section-head"><div><h2>Katalog anime</h2><p>Metadata dan poster dari Kitsu.</p></div><span>{total} judul</span></div>
+      {loading&&<div className="comic-state">Memuat katalog...</div>}{error&&<div className="comic-error">{error}</div>}
+      <div className="manga-grid">{items.map(item=><button className="manga-card" key={item.id} onClick={()=>detail(item)}><div className="manga-cover">{item.poster?<img src={item.poster} alt={item.title} loading="lazy"/>:<span>ア</span>}</div><div className="manga-meta"><strong>{item.title}</strong><small>{item.subtype} · {item.year||item.status}</small></div></button>)}</div>
+      {!loading&&!items.length&&!error&&<div className="comic-state">Tidak ada hasil. Coba judul lain.</div>}
+      {offset+20<total&&<div className="donghua-more"><button onClick={()=>load(query,offset+20,true)} disabled={loading}>Muat lebih banyak</button></div>}
+    </> : <section className="comic-detail">
+      <button className="text-back" onClick={()=>setSelected(null)}>← Kembali ke katalog</button>
+      <div className="detail-layout"><div className="detail-cover">{selected.poster?<img src={selected.poster} alt={selected.title}/>:<span>ア</span>}</div><div className="detail-info"><div className="comic-kicker">ANIME DETAILS</div><h2>{selected.title}</h2>{selected.altTitle&&<p>{selected.altTitle}</p>}
+      <div className="donghua-stats"><span>{selected.status}</span><span>{selected.subtype}</span><span>{selected.episodes||"?"} episode</span><span>{selected.year||"Tahun tidak diketahui"}</span>{selected.rating&&<span>Rating {selected.rating}</span>}</div>
+      <p>{selected.synopsis||"Sinopsis belum tersedia."}</p><div className="detail-actions"><a className="donghua-link" href={selected.url} target="_blank" rel="noreferrer">Detail di Kitsu ↗</a></div></div></div>
+      <section className="anime-watch"><div className="comic-kicker">WATCH PLAYER</div><h2>{selected.trailerId?"Video resmi / trailer":"Video belum tersedia"}</h2>
+        {selected.trailerId?<div className="anime-player"><iframe src={"https://www.youtube-nocookie.com/embed/"+encodeURIComponent(selected.trailerId)} title={"Video "+selected.title} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"/></div>:<div className="comic-state">Judul ini belum memiliki video yang dapat diputar langsung dari sumber katalog. Gunakan tautan penyedia resmi di bawah untuk mengecek ketersediaannya.</div>}
+        <div className="anime-provider-links"><a href={"https://www.crunchyroll.com/search?q="+encodeURIComponent(selected.title)} target="_blank" rel="noreferrer">Cari di Crunchyroll ↗</a><a href={"https://www.youtube.com/results?search_query="+encodeURIComponent(selected.title+" official full episodes")} target="_blank" rel="noreferrer">Cari kanal resmi YouTube ↗</a></div>
+        <p className="notice">Player hanya memuat video YouTube yang disediakan pemilik konten. Episode penuh hanya dapat diputar di sini jika pemegang hak menyediakan tautan embed resmi yang diizinkan.</p>
+      </section>
+    </section>}
+    <footer className="comic-footer">Metadata dan poster dari <a href="https://kitsu.io" target="_blank" rel="noreferrer">Kitsu</a>. Video diputar melalui embed YouTube resmi; TinoTools tidak meng-host file video.</footer>
+  </div></main>;
+}
