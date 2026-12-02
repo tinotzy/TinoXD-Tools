@@ -143,3 +143,110 @@ body{background:#101110!important;color:#eceee8;font-family:"DM Sans",Arial,sans
 .anime-episode-thumb{background:#293122;color:#d0dac0;border-radius:2px}
 @media(max-width:900px){.shell{width:min(100% - 40px,1180px)}.editorial-hero{gap:35px}.grid-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.tool-card:nth-child(3n){border-right:1px solid #30332f}.tool-card:nth-child(2n){border-right:0}}
 @media(max-width:650px){.shell{width:calc(100% - 28px)}.nav{height:66px}.navlinks{gap:13px}.nav-status{display:none}.editorial-hero{grid-template-columns:1fr;gap:36px;padding:72px 0 55px}.hero h1{font-size:clamp(51px,13vw,72px);letter-spacing:-3px}.hero p{font-size:13px}.hero-index{border-left:0;border-top:1px solid #343831;padding:18px 0 0;width:100%}.hero-index strong{font-size:54px;margin:10px 0 2px}.index-rule{margin:15px 0 12px}.index-bottom{flex-direction:row;gap:20px}.tool-section{padding:52px 0 20px}.section-head h2{font-size:27px}.tool-controls{align-items:stretch;flex-direction:column;gap:14px}.search-wrap{max-width:none;flex:auto}.categories{justify-content:flex-start;overflow-x:auto;flex-wrap:nowrap;padding-bottom:5px}.chip{white-space:nowrap}.grid-tools{grid-template-columns:1fr}.tool-card,.tool-card:nth-child(3n){border-right:0;min-height:125px;padding:17px 15px 14px 40px}.tool-number{left:13px;top:20px}.feature-band{margin:50px 0 35px;gap:22px}.feature-meta{padding-top:4px}.footer{gap:10px}.comic-hero{background:none}.manga-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+
+/* Professional Utility — clean, structured tool workspace */
+:root{
+  --bg:#0d1118;--panel:#141b25;--line:#273241;--muted:#91a0b2;
+  --purple:#7da8d8;--pink:#7da8d8;
+}
+body{background:#0d1118!important;color:#e8eef6;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif!important;background-image:none!important}
+.shell{width:min(1240px,calc(100% - 56px))}
+.nav{height:72px;border-color:#263140}
+.brand{font-family:inherit;font-size:14px;letter-spacing:.5px;font-weight:750}
+.brand-mark{width:32px;height:32px;border-radius:8px;background:#8fb8e8;color:#0d1724;box-shadow:none;font-size:16px}
+.brand-light{color:#9aaabd;font-weight:500;margin-left:4px}
+.navlinks{gap:25px;font-size:10px;letter-spacing:.8px;color:#a9b6c6}
+.navlinks a:hover{color:#e8f2ff}
+.nav-status{display:flex;align-items:center;gap:8px;color:#93a2b4;font-size:9px;letter-spacing:.7px}
+.nav-status i{width:6px;height:6px;border-radius:50%;background:#6fbf91}
+.editorial-hero{grid-template-columns:minmax(0,1.35fr) minmax(230px,.65fr);gap:45px;text-align:left;padding:76px 0 62px;border-bottom:1px solid #273241}
+.eyebrow,.section-kicker{display:block;padding:0;border:0;border-radius:0;background:none;color:#91b8e2;font-size:10px;letter-spacing:1.1px;font-weight:650}
+.hero h1{font-family:inherit;font-size:clamp(44px,6vw,68px);line-height:1.08;letter-spacing:-2.8px;font-weight:700;margin:22px 0 17px;color:#f0f5fb}
+.hero h1 em{font-style:normal;color:#91b8e2}
+.hero p{margin:0;max-width:560px;color:#a5b1c0;font-size:14px;line-height:1.8}
+.hero-link{display:inline-flex;align-items:center;gap:22px;margin-top:25px;padding:11px 15px;border:1px solid #3a506b;border-radius:7px;background:#172536;color:#d8eaff;text-decoration:none;font-size:10px;letter-spacing:.8px}
+.hero-link:hover{background:#20354c;border-color:#6086b2}
+.hero-index{border:1px solid #2a3747;border-radius:10px;background:#131c28;padding:20px 22px;display:flex;flex-direction:column;align-items:flex-start}
+.index-label,.index-caption,.index-bottom{font-size:9px;letter-spacing:.8px;color:#91a0b2}
+.hero-index strong{font-family:inherit;font-size:62px;line-height:1.1;letter-spacing:-3px;font-weight:700;color:#e3edf9;margin:14px 0 4px}
+.index-rule{width:100%;height:1px;background:#2a3747;margin:20px 0 14px}
+.index-bottom{display:flex;flex-direction:row;flex-wrap:wrap;gap:14px}
+.tool-section{padding:56px 0 20px}
+.section-head{align-items:end;margin:0 0 22px}
+.section-head h2,.feature-band h2{font-family:inherit;font-size:28px;letter-spacing:-.8px;font-weight:650;margin:10px 0 6px;color:#edf3fa}
+.section-head p{font-size:12px;color:#9aa9ba}
+.count{font-size:10px;letter-spacing:.7px;color:#9bb5d1}
+.tool-controls{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:20px}
+.search-wrap{max-width:360px;flex:0 1 360px;margin:0}
+.search-wrap input{height:44px;padding:0 14px 0 40px;border:1px solid #2b394a;border-radius:7px;background:#131c28;color:#edf4fc;box-shadow:none;font-size:12px}
+.search-wrap input:focus{border-color:#6e9bc9;box-shadow:0 0 0 3px #6e9bc91c}
+.search-icon{left:14px;top:12px;color:#8da5bf}
+.categories{display:flex;justify-content:flex-end;gap:6px;flex-wrap:wrap;margin:0}
+.chip{border:1px solid #2b394a;background:#131b26;color:#a5b2c2;padding:8px 11px;border-radius:6px;font-size:10px}
+.chip.active,.chip:hover{background:#1b2d42;color:#d9eaff;border-color:#547da8}
+.grid-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;border:0}
+.tool-card{position:relative;min-height:132px;padding:16px;border:1px solid #293747;border-radius:9px;background:#141c27;display:flex;flex-direction:column;justify-content:space-between;text-align:left;transition:border-color .16s,background .16s,transform .16s}
+.tool-card:nth-child(3n){border-right:1px solid #293747}
+.tool-card:hover{transform:translateY(-2px);border-color:#5a82ad;background:#192536}
+.tool-number{position:absolute;right:14px;top:14px;left:auto;color:#71849a;font-size:9px;letter-spacing:.5px}
+.tool-card-main{display:flex;align-items:flex-start;gap:12px;padding-right:24px}
+.tool-icon{width:34px;height:34px;flex:0 0 34px;border:1px solid #344b64;border-radius:8px;background:#1b2a3b;color:#a9c9ec;font-size:14px;margin:0}
+.tool-card h3{font-family:inherit;font-size:13px;font-weight:650;margin:1px 0 6px;color:#e7eef7}
+.tool-card p{font-size:11px;color:#9aa9ba;line-height:1.55;margin:0}
+.tag{display:inline-flex;align-items:center;gap:4px;margin-top:13px;color:#91b8e2;font-size:9px;letter-spacing:.6px}
+.tag b{font-size:12px;font-weight:500}
+.coming{opacity:.68}
+.empty{border-radius:8px;border-color:#344354;color:#a5b2c2}
+.feature-band{margin:58px 0 38px;padding:24px;border:1px solid #2b394a;border-radius:10px;background:#131c28;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.feature-band h2{font-size:24px;margin:9px 0 6px}
+.feature-band p{color:#a2afbe;font-size:12px}
+.feature-meta{display:flex;flex-direction:column;gap:9px;color:#8fa0b3;font-size:9px;letter-spacing:.7px}
+.feature-meta strong{color:#d4e3f3;font-size:12px;letter-spacing:0;font-weight:600}
+.footer{border-color:#273241;color:#8291a3;font-size:9px;letter-spacing:.7px}
+.modal-backdrop{background:#070b11e8;backdrop-filter:blur(6px)}
+.modal{background:#151e2a;border:1px solid #344354;border-radius:10px;box-shadow:0 24px 80px #0009}
+.close,.secondary-btn{border-radius:6px;background:#1c2938;border:1px solid #344354;color:#d7e2ef}
+.tool-input,.tool-output{border-radius:7px;background:#0e151f;border:1px solid #344354;color:#e8eef6}
+.primary-btn{border-radius:6px;background:#8fb8e8;color:#0d1724;font-weight:650}
+.notice{color:#9aa9ba}
+.comic-page{background:#0d1118!important}
+.comic-hero h1 span{background:none;color:#9fc4ec}
+.comic-tabs button.active,.comic-tabs button:hover{background:#1b2d42;border-color:#547da8;color:#d9eaff}
+.manga-card,.detail-layout,.chapter-list button,.recent-row button,.history-item,.anime-watch{background:#141c27;border-color:#2b394a;border-radius:8px}
+.manga-card:hover,.chapter-list button:hover{border-color:#648db7;transform:translateY(-2px)}
+.manga-cover,.detail-cover{background:#1b2a3b;border-radius:6px}
+.comic-search input{background:#131c28;border-radius:7px}
+.comic-search button,.detail-actions button,.history-item button,.reader-controls button,.refresh-chapters,.donghua-link,.donghua-more button,.anime-provider-links a,.anime-now-playing button{background:#1b2d42;border:1px solid #456487;color:#d9eaff;border-radius:6px}
+.donghua-stats span{background:#1b2a3b;border-color:#344b64;color:#c5d9ef;border-radius:5px}
+.anime-episode-panel{background:#0f1721;border-color:#2b394a;border-radius:8px}
+.anime-episode-thumb{background:#20344a;color:#d3e6fb;border-radius:6px}
+@media(max-width:900px){
+ .shell{width:min(100% - 40px,1240px)}
+ .editorial-hero{gap:24px}
+ .grid-tools{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:650px){
+ .shell{width:calc(100% - 28px)}
+ .nav{height:66px}
+ .navlinks{gap:13px}
+ .nav-status{display:none}
+ .editorial-hero{grid-template-columns:1fr;gap:22px;padding:55px 0 42px}
+ .hero h1{font-size:clamp(43px,11vw,62px);letter-spacing:-2px}
+ .hero p{font-size:13px}
+ .hero-index{padding:16px;width:100%}
+ .hero-index strong{font-size:48px;margin:8px 0 2px}
+ .index-rule{margin:13px 0 10px}
+ .tool-section{padding:42px 0 16px}
+ .section-head h2{font-size:24px}
+ .tool-controls{align-items:stretch;flex-direction:column;gap:12px}
+ .search-wrap{max-width:none;flex:auto}
+ .categories{justify-content:flex-start;overflow-x:auto;flex-wrap:nowrap;padding-bottom:5px}
+ .chip{white-space:nowrap}
+ .grid-tools{grid-template-columns:1fr;gap:9px}
+ .tool-card,.tool-card:nth-child(3n){min-height:118px;padding:14px;border:1px solid #293747}
+ .tool-card-main{padding-right:20px}
+ .feature-band{margin:42px 0 30px;padding:18px;align-items:flex-start;flex-direction:column}
+ .feature-meta{padding-top:3px}
+ .footer{gap:10px}
+}
