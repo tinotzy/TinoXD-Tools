@@ -577,3 +577,22 @@ body{background:#0e0f15!important;color:#f0eff6;font-family:Inter,ui-sans-serif,
 
 .comic-nav-links{display:flex;align-items:center;gap:18px}.komiku-source-link{align-self:center;color:#b9b0ca;text-decoration:none;font-size:12px;padding:9px 12px;border:1px solid var(--line);border-radius:20px}.komiku-source-link:hover{color:#fff;border-color:#9b70ff77}
 @media(max-width:640px){.comic-nav-links{gap:10px}.comic-nav-links a{font-size:11px}.manga-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+
+/* GSAP + ScrollTrigger motion polish */
+[data-scroll-motion-root] .tx-hero,
+[data-scroll-motion-root] .comic-hero {
+  isolation: isolate;
+}
+[data-scroll-motion-root] .tx-tool,
+[data-scroll-motion-root] .manga-card,
+[data-scroll-motion-root] .chapter-list > button {
+  will-change: transform, opacity;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-scroll-motion-root] [data-gsap-reveal="done"] {
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: none !important;
+  }
+}
