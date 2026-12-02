@@ -116,8 +116,23 @@ export async function GET(request) {
       ]);
       const value = unwrap(result.data);
       const item = value && typeof value === "object" ? value : {};
-      const episodes = item?.episodes || item?.episodeList || item?.list_episode || item?.episode_list || item?.data?.episodes || [];
-      return reply({ data: item, episodes: Array.isArray(episodes) ? episodes : [], source: result.source });
+      const episodeKeys = ["episodes", "episodeList", "episode_list", "list_episode", "listEpisode", "eps", "episode"];
+      function findEpisodes(node, depth = 0) {
+        if (!node || typeof node !== "object" || depth > 6) return [];
+        for (const key of episodeKeys) {
+          const candidate = node[key];
+          if (Array.isArray(candidate) && candidate.length) return candidate;
+        }
+        for (const child of Object.values(node)) {
+          if (child && typeof child === "object") {
+            const found = findEpisodes(child, depth + 1);
+            if (found.length) return found;
+          }
+        }
+        return [];
+      }
+      const episodes = findEpisodes(result.data);
+      return reply({ data: item, episodes, source: result.source });
     }
     return reply({ error: "Aksi tidak dikenal." }, 400);
   } catch (error) {
