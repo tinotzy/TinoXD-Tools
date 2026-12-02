@@ -8,6 +8,19 @@ export async function GET(request) {
   const { searchParams } = new URL(request.url);
   const action = searchParams.get("action") || "latest";
   try {
+    if (action === "image") {
+      const raw = searchParams.get("url") || "";
+      let imageUrl;
+      try { imageUrl = new URL(raw); } catch { return json({ error: "URL gambar tidak valid." }, 400); }
+      const host = imageUrl.hostname.toLowerCase();
+      if (imageUrl.protocol !== "https:" || !(host === "komiku.org" || host.endsWith(".komiku.org") || host === "komiku.to" || host.endsWith(".komiku.to") || host === "komiku.id" || host.endsWith(".komiku.id") || host === "komiku.co.id" || host.endsWith(".komiku.co.id"))) {
+        return json({ error: "Sumber gambar tidak diizinkan." }, 400);
+      }
+      const upstream = await fetch(`${API}/image-proxy?url=${encodeURIComponent(imageUrl.toString())}`, { headers: { "Accept": "image/avif,image/webp,image/*,*/*" }, next: { revalidate: 3600 } });
+      if (!upstream.ok) return json({ error: "Gambar tidak dapat dimuat dari sumber." }, 502);
+      return new Response(await upstream.arrayBuffer(), { status: 200, headers: { "Content-Type": upstream.headers.get("content-type") || "image/jpeg", "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400" } });
+    }
+
     let path = "";
     if (action === "latest") path = "/terbaru";
     else if (action === "library") path = "/pustaka";
