@@ -10,6 +10,9 @@ export async function GET(request) {
   try {
     let path = "";
     if (action === "latest") path = "/terbaru";
+    else if (action === "library") path = "/pustaka";
+    else if (action === "popular") path = "/komik-populer";
+    else if (["manga", "manhwa", "manhua"].includes(action)) path = "/komik-populer/" + action;
     else if (action === "search") {
       const q = (searchParams.get("q") || "").trim().slice(0, 100);
       if (!q) return json({ data: [] });
@@ -31,6 +34,7 @@ export async function GET(request) {
     });
     if (!response.ok) return json({ error: "Layanan Komiku sedang tidak tersedia. Coba lagi nanti." }, 502);
     const data = await response.json();
+    if (data?.status === false || data?.status === "ERROR") return json({ error: data.message || "Layanan Komiku sedang tidak tersedia." }, 502);
     return json(data);
   } catch {
     return json({ error: "Gagal menghubungi layanan Komiku. Coba lagi sebentar." }, 502);
