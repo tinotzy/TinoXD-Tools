@@ -695,3 +695,23 @@ body{background:#0e0f15!important;color:#f0eff6;font-family:Inter,ui-sans-serif,
   .comic-page .anime-source-link,
   .comic-page .anime-now-playing button { transition: none !important; }
 }
+
+
+/* WhatsApp channel invitation */
+.channel-invite-backdrop{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:rgba(5,6,10,.72);backdrop-filter:blur(7px);animation:channel-fade-in .22s ease both}
+.channel-invite{position:relative;width:min(430px,100%);padding:34px 30px 27px;border:1px solid #393747;border-radius:12px;background:#15151f;color:#f0edf7;text-align:center;box-shadow:0 26px 90px rgba(0,0,0,.48);animation:channel-rise-in .3s cubic-bezier(.2,.7,.2,1) both}
+.channel-invite-close{position:absolute;top:13px;right:14px;width:32px;height:32px;border:1px solid #343144;border-radius:7px;background:#20202b;color:#c9c5d4;font-size:21px;line-height:1}
+.channel-invite-icon{width:54px;height:54px;margin:0 auto 18px;display:grid;place-items:center;border:1px solid #3c5547;border-radius:14px;background:#17251e;color:#9fc9ad}
+.channel-invite-icon svg{width:27px;height:27px}
+.channel-invite-eyebrow{font-size:9px;font-weight:700;letter-spacing:1.6px;color:#a9a4b8}
+.channel-invite h2{margin:12px 0 10px;font-size:23px;line-height:1.25;letter-spacing:-.6px;font-weight:650}
+.channel-invite p{max-width:340px;margin:0 auto;color:#aaa7b6;font-size:12px;line-height:1.8}
+.channel-invite-action{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:23px;padding:13px 16px;border:1px solid #55745f;border-radius:7px;background:#1d3024;color:#d8f0df;text-decoration:none;font-size:12px;font-weight:650;transition:background .2s ease,border-color .2s ease,transform .2s ease}
+.channel-invite-action:hover{transform:translateY(-2px);background:#25402e;border-color:#79a889}
+.channel-invite-action span{font-size:16px}
+.channel-invite-later{margin-top:13px;padding:7px 12px;border:0;background:transparent;color:#9995a7;font-size:11px}
+.channel-invite-later:hover{color:#eee}
+@keyframes channel-fade-in{from{opacity:0}to{opacity:1}}
+@keyframes channel-rise-in{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:480px){.channel-invite{padding:31px 22px 23px}.channel-invite h2{font-size:21px}}
+@media(prefers-reduced-motion:reduce){.channel-invite-backdrop,.channel-invite{animation:none}.channel-invite-action{transition:none}}
