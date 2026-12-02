@@ -23,8 +23,9 @@ export async function GET(request) {
 
     if (action === "search") {
       const title = (searchParams.get("title") || "").trim();
-      const params = new URLSearchParams({ limit: "24", "order[relevance]": "desc" });
-      if (title) params.set("title", title);
+      const params = new URLSearchParams({ limit: "24" });
+      if (title) { params.set("title", title); params.set("order[relevance]", "desc"); }
+      else params.set("order[followedCount]", "desc");
       params.append("includes[]", "cover_art");
       params.append("contentRating[]", "safe");
       const response = await fetch(`${API}/manga?${params}`, { headers, next: { revalidate: 120 } });
