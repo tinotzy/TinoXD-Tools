@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { SkeletonCards } from "../components/Skeletons";
 
 export default function AnimePage() {
   const [items,setItems]=useState([]), [query,setQuery]=useState(""), [selected,setSelected]=useState(null);
@@ -32,7 +33,7 @@ export default function AnimePage() {
     {!selected ? <>
       <form className="comic-search" onSubmit={e=>{e.preventDefault();load(query,0);}}><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Cari judul anime..."/><button disabled={loading}>Cari</button></form>
       <div className="comic-section-head"><div><h2>Katalog anime</h2><p>Metadata dan poster dari Kitsu.</p></div><span>{total} judul</span></div>
-      {loading&&<div className="comic-state">Memuat katalog...</div>}{error&&<div className="comic-error">{error}</div>}
+      {loading&&items.length===0&&<SkeletonCards count={12}/>}{error&&<div className="comic-error">{error}</div>}
       <div className="manga-grid">{items.map(item=><button className="manga-card" key={item.id} onClick={()=>detail(item)}><div className="manga-cover">{item.poster?<img src={item.poster} alt={item.title} loading="lazy"/>:<span>ア</span>}</div><div className="manga-meta"><strong>{item.title}</strong><small>{item.subtype} · {item.year||item.status}</small></div></button>)}</div>
       {!loading&&!items.length&&!error&&<div className="comic-state">Tidak ada hasil. Coba judul lain.</div>}
       {offset+20<total&&<div className="donghua-more"><button onClick={()=>load(query,offset+20,true)} disabled={loading}>Muat lebih banyak</button></div>}
