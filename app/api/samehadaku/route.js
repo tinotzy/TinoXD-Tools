@@ -75,7 +75,10 @@ function listFrom(data) {
 }
 function normalizeItem(item) {
   const title = item?.title || item?.name || item?.judul || item?.anime_title || "Anime tanpa judul";
-  const rawSlug = item?.slug || item?.id || item?.linkId || item?.url || item?.link || item?.href || item?.detailUrl || "";
+  // Prefer a real slug or detail permalink over a generic numeric database ID.
+  const rawSlug = item?.slug || item?.linkId || item?.animeId || item?.detailUrl || item?.detail_url ||
+    item?.animeUrl || item?.anime_url || item?.animeLink || item?.anime_link ||
+    item?.link_episode || item?.permalink || item?.originalLink || item?.url || item?.link || item?.href || item?.id || "";
   let slug = String(rawSlug);
   try { if (/^https?:\/\//i.test(slug)) slug = new URL(slug).pathname.split("/").filter(Boolean).at(-1) || ""; } catch { slug = ""; }
   const image = item?.image || item?.cover || item?.thumbnail || item?.poster || item?.img || item?.gambar || "";
