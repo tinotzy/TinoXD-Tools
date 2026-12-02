@@ -361,3 +361,115 @@ body{background:#0b0c0e!important;color:#e9eaec;font-family:Inter,ui-sans-serif,
  .feature-meta{padding-top:2px}
  .footer{gap:10px}
 }
+
+
+/* TinoXD Tools — AxzyeDev-inspired visual theme */
+:root{
+  --bg:#0e0f15;
+  --panel:#151620;
+  --line:#292b38;
+  --muted:#a2a2b2;
+  --purple:#a995e8;
+  --pink:#b7a6e8;
+}
+html{background:#0e0f15}
+body{background:#0e0f15!important;color:#f0eff6;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif!important;background-image:none!important}
+.shell{width:min(1160px,calc(100% - 48px))}
+.nav{height:78px;border-color:#292b38}
+.brand{font-size:15px;letter-spacing:.1px;font-weight:700;color:#f4f2fa}
+.brand-mark{width:32px;height:32px;border-radius:8px;background:#b5a4e9;color:#171522;box-shadow:none;font-size:16px}
+.brand-light{color:#aaa7b8;font-weight:400;margin-left:4px}
+.navlinks{gap:28px;font-size:12px;color:#aaa8b7}
+.navlinks a:hover{color:#fff}
+.nav-status{display:flex;align-items:center;gap:8px;color:#a2a0af;font-size:10px;letter-spacing:.3px}
+.nav-status i{width:6px;height:6px;border-radius:50%;background:#9eaf9a}
+.editorial-hero{grid-template-columns:minmax(0,1.55fr) minmax(220px,.6fr);gap:56px;text-align:left;padding:88px 0 72px;border-bottom:1px solid #292b38}
+.eyebrow,.section-kicker{display:block;padding:0;border:0;border-radius:0;background:none;color:#aaa7b8;font-size:10px;letter-spacing:1px;font-weight:600}
+.hero h1{font-family:inherit;font-size:clamp(48px,7vw,80px);line-height:1.04;letter-spacing:-3.8px;font-weight:650;margin:23px 0 19px;color:#f4f2fa}
+.hero h1 em{font-style:normal;color:#b4a6dc}
+.hero p{margin:0;max-width:530px;color:#aaa8b7;font-size:14px;line-height:1.85}
+.hero-link{display:inline-flex;align-items:center;gap:18px;margin-top:28px;padding:0 0 9px;border:0;border-bottom:1px solid #8777b8;border-radius:0;background:none;color:#e9e4f7;text-decoration:none;font-size:10px;font-weight:600;letter-spacing:.8px}
+.hero-link:hover{color:#c6b7f2;border-color:#c6b7f2;background:none}
+.hero-index{border:1px solid #302d40;border-radius:12px;background:#14141e;padding:22px;display:flex;flex-direction:column;align-items:flex-start}
+.index-label,.index-caption,.index-bottom{font-size:9px;letter-spacing:.8px;color:#9692a7}
+.hero-index strong{font-family:inherit;font-size:64px;line-height:1.1;letter-spacing:-3px;font-weight:650;color:#e9e3f8;margin:17px 0 4px}
+.index-rule{width:100%;height:1px;background:#302d40;margin:20px 0 13px}
+.index-bottom{display:flex;flex-direction:column;gap:8px}
+.tool-section{padding:62px 0 20px}
+.section-head{align-items:end;margin:0 0 24px}
+.section-head h2,.feature-band h2{font-family:inherit;font-size:30px;letter-spacing:-1px;font-weight:650;margin:11px 0 6px;color:#f1eff8}
+.section-head p{font-size:12px;color:#a5a2b2}
+.count{font-size:10px;letter-spacing:.6px;color:#b3aec3}
+.tool-controls{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:18px}
+.search-wrap{max-width:360px;flex:0 1 360px;margin:0}
+.search-wrap input{height:44px;padding:0 14px 0 40px;border:1px solid #343144;border-radius:8px;background:#15151f;color:#f0edf8;box-shadow:none;font-size:12px}
+.search-wrap input:focus{border-color:#8f7bc5;box-shadow:0 0 0 3px #8f7bc51a}
+.search-icon{left:14px;top:12px;color:#aaa2c1}
+.categories{display:flex;justify-content:flex-end;gap:5px;flex-wrap:wrap;margin:0}
+.chip{border:1px solid transparent;background:transparent;color:#aaa7b6;padding:8px 11px;border-radius:7px;font-size:10px}
+.chip.active,.chip:hover{background:#252236;color:#eee8ff;border-color:#49405f}
+.grid-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border-top:1px solid #292b38}
+.tool-card,.tool-card:nth-child(3n){position:relative;min-height:122px;padding:19px 18px 16px 48px;border:0;border-bottom:1px solid #292b38;border-right:1px solid #292b38;border-radius:0;background:transparent;display:flex;flex-direction:column;justify-content:space-between;text-align:left;transition:background .18s}
+.tool-card:nth-child(2n){border-right:0}
+.tool-card:hover{transform:none;border-color:#39354b;background:#15151f}
+.tool-number{position:absolute;left:16px;top:22px;right:auto;color:#77758a;font-size:9px;letter-spacing:.5px}
+.tool-card-main{display:flex;align-items:flex-start;gap:12px;padding-right:20px}
+.tool-icon{width:30px;height:30px;flex:0 0 30px;border:1px solid #39334e;border-radius:7px;background:#211e30;color:#c5b6ee;font-size:13px;margin:0}
+.tool-card h3{font-family:inherit;font-size:13px;font-weight:650;margin:1px 0 6px;color:#eeebf5}
+.tool-card p{font-size:11px;color:#a4a1b1;line-height:1.6;margin:0}
+.tag{display:inline-flex;align-items:center;gap:5px;margin-top:13px;color:#b7a8e4;font-size:9px;letter-spacing:.45px}
+.tag b{font-size:12px;font-weight:500}
+.coming{opacity:.56}
+.empty{border-radius:8px;border-color:#39364a;color:#aaa7b6}
+.feature-band{margin:62px 0 42px;padding:26px 0;border:0;border-top:1px solid #292b38;border-bottom:1px solid #292b38;border-radius:0;background:none;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.feature-band h2{font-size:27px;margin:10px 0 7px}
+.feature-band p{color:#a5a2b2;font-size:12px}
+.feature-meta{display:flex;flex-direction:column;gap:9px;color:#9995a9;font-size:9px;letter-spacing:.6px}
+.feature-meta strong{color:#ded8ee;font-size:12px;letter-spacing:0;font-weight:550}
+.footer{border-color:#292b38;color:#898698;font-size:9px;letter-spacing:.6px}
+.modal-backdrop{background:#080810e8;backdrop-filter:blur(5px)}
+.modal{background:#171722;border:1px solid #39354a;border-radius:10px;box-shadow:0 24px 80px #0009}
+.close,.secondary-btn{border-radius:7px;background:#222130;border:1px solid #3b374d;color:#e4e0ed}
+.tool-input,.tool-output{border-radius:7px;background:#101018;border:1px solid #39354a;color:#eeeaf5}
+.primary-btn{border-radius:7px;background:#b5a4e9;color:#171522;font-weight:650}
+.notice{color:#a5a2b2}
+.comic-page{background:#0e0f15!important}
+.comic-hero h1 span{background:none;color:#b7a6e8}
+.comic-tabs button.active,.comic-tabs button:hover{background:#252236;border-color:#49405f;color:#eee8ff}
+.manga-card,.detail-layout,.chapter-list button,.recent-row button,.history-item,.anime-watch{background:#15151f;border-color:#302d40;border-radius:8px}
+.manga-card:hover,.chapter-list button:hover{border-color:#76689e;transform:translateY(-1px)}
+.manga-cover,.detail-cover{background:#211e30;border-radius:6px}
+.comic-search input{background:#15151f;border-radius:7px}
+.comic-search button,.detail-actions button,.history-item button,.reader-controls button,.refresh-chapters,.donghua-link,.donghua-more button,.anime-provider-links a,.anime-now-playing button{background:#252236;border:1px solid #49405f;color:#e6def8;border-radius:7px}
+.donghua-stats span{background:#211e30;border-color:#39334e;color:#d5c9f2;border-radius:5px}
+.anime-episode-panel{background:#11111a;border-color:#302d40;border-radius:7px}
+.anime-episode-thumb{background:#29243b;color:#e4daf8;border-radius:6px}
+@media(max-width:900px){
+ .shell{width:min(100% - 40px,1160px)}
+ .editorial-hero{gap:28px}
+ .grid-tools{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:650px){
+ .shell{width:calc(100% - 28px)}
+ .nav{height:66px}
+ .navlinks{gap:13px}
+ .nav-status{display:none}
+ .editorial-hero{grid-template-columns:1fr;gap:22px;padding:55px 0 42px}
+ .hero h1{font-size:clamp(43px,11vw,62px);letter-spacing:-2px}
+ .hero p{font-size:13px}
+ .hero-index{padding:17px;width:100%}
+ .hero-index strong{font-size:49px;margin:9px 0 2px}
+ .index-rule{margin:14px 0 10px}
+ .tool-section{padding:43px 0 15px}
+ .section-head h2{font-size:25px}
+ .tool-controls{align-items:stretch;flex-direction:column;gap:12px}
+ .search-wrap{max-width:none;flex:auto}
+ .categories{justify-content:flex-start;overflow-x:auto;flex-wrap:nowrap;padding-bottom:5px}
+ .chip{white-space:nowrap}
+ .grid-tools{grid-template-columns:1fr}
+ .tool-card,.tool-card:nth-child(3n),.tool-card:nth-child(2n){min-height:112px;padding:15px 13px 13px 39px;border-right:0}
+ .tool-number{left:12px;top:19px}
+ .feature-band{margin:45px 0 30px;padding:19px 0;align-items:flex-start;flex-direction:column}
+ .feature-meta{padding-top:2px}
+ .footer{gap:10px}
+}
