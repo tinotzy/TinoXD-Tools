@@ -99,12 +99,12 @@ export async function POST(request) {
   try { siteUrl = await validatePublicHttps(String(body.siteUrl || "").trim()); }
   catch (error) { return NextResponse.json({ error: error.message }, { status: 400 }); }
 
-  const activeResponse = await fetch(API + "/repos/" + OWNER + "/" + REPO + "/actions/workflows/" + WORKFLOW + "/runs?status=in_progress&per_page=5", {
+  const activeResponse = await fetch(API + "/repos/" + OWNER + "/" + REPO + "/actions/workflows/" + WORKFLOW + "/runs?per_page=20", {
     headers: headers(token), cache: "no-store",
   });
   if (activeResponse.ok) {
     const active = await activeResponse.json();
-    if ((active.workflow_runs || []).length >= 2) {
+    if ((active.workflow_runs || []).filter((run) => ["queued", "in_progress"].includes(run.status)).length >= 2) {
       return NextResponse.json({ error: "Antrean build sedang penuh. Tunggu build lain selesai." }, { status: 429 });
     }
   }
