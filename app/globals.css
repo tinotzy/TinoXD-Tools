@@ -12,3 +12,13 @@
 
 
 .donghua-tab{display:inline-block;text-decoration:none;border:1px solid transparent;border-radius:30px;color:#aaa3b8;padding:9px 16px;font-size:12px}.donghua-tab.active,.donghua-tab:hover{background:#9b70ff1c;border-color:#9b70ff55;color:#d8c7ff}.donghua-stats{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.donghua-stats span{border:1px solid var(--line);background:#211b30;color:#cdb8f3;padding:6px 9px;border-radius:20px;font-size:10px;text-transform:capitalize}.donghua-link{display:inline-block;text-decoration:none;border:1px solid #a17aff66;background:#8d5cff22;color:#d8c7ff;border-radius:11px;padding:10px 14px;font-size:12px}.donghua-more{text-align:center;margin:25px 0}.donghua-more button{border:1px solid #a17aff66;background:#8d5cff22;color:#d8c7ff;border-radius:11px;padding:11px 18px;font-size:12px}.donghua-more button:disabled{opacity:.5}
+
+.donghua-tab{display:inline-flex;align-items:center;text-decoration:none;background:transparent;border:1px solid transparent;border-radius:30px;color:#aaa3b8;padding:9px 15px;font-size:12px}
+.donghua-tab.active,.donghua-tab:hover{background:#9b70ff1c;border-color:#9b70ff55;color:#d8c7ff}
+.anime-watch{margin-top:28px;padding:22px;border:1px solid var(--line);border-radius:18px;background:#12101c}
+.anime-watch h2{font-size:20px;margin:8px 0 16px}
+.anime-player{position:relative;width:100%;aspect-ratio:16/9;background:#05040a;border-radius:13px;overflow:hidden}
+.anime-player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.anime-provider-links{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.anime-provider-links a{font-size:12px;color:#d8c7ff;text-decoration:none;border:1px solid #9b70ff55;background:#8d5cff18;border-radius:10px;padding:10px 13px}
+.anime-provider-links a:hover{background:#8d5cff35}
