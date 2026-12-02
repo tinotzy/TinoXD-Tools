@@ -1,5 +1,9 @@
 "use client";
 import { useMemo, useState } from "react";
+import * as prettier from "prettier/standalone";
+import * as htmlPlugin from "prettier/plugins/html";
+import * as postcssPlugin from "prettier/plugins/postcss";
+import * as babelPlugin from "prettier/plugins/babel";
 const tools = [
 ["Word Counter","Text","Hitung kata, karakter, kalimat, dan paragraf.","Aa","ready"],["Case Converter","Text","Ubah teks ke uppercase, lowercase, dan title case.","Tt","ready"],["Text Reverser","Text","Balik urutan karakter dalam teks.","↔","ready"],["Remove Duplicate Lines","Text","Hapus baris teks yang berulang.","≡","ready"],["Slug Generator","Text","Ubah judul menjadi URL slug yang rapi.","#","ready"],["Lorem Ipsum","Text","Buat teks placeholder untuk desain.","¶","ready"],["Text Diff","Text","Bandingkan dua teks dan temukan perbedaannya.","⇄","soon"],["Text Formatter","Text","Rapikan spasi dan format teks.","✎","ready"],
 ["JSON Formatter","Developer","Format dan validasi JSON dengan cepat.","{}","ready"],["Base64 Encoder / Decoder","Developer","Encode atau decode string Base64.","64","ready"],["URL Encoder / Decoder","Developer","Encode dan decode komponen URL.","↗","ready"],["HTML Formatter","Developer","Rapikan struktur HTML.","<>","ready"],["CSS Formatter","Developer","Rapikan kode CSS.","#","ready"],["JavaScript Formatter","Developer","Rapikan kode JavaScript.","JS","ready"],["JWT Decoder","Developer","Baca header dan payload JSON Web Token.","◈","ready"],["Regex Tester","Developer","Uji pola regex terhadap teks dan lihat hasil pencocokan.",".*","ready"],["Hash Generator","Developer","Buat hash SHA dari teks menggunakan Web Crypto.","⌘","ready"],
@@ -25,9 +29,7 @@ async function runTool(name,value){
  if(name==="URL Encoder / Decoder")return value.startsWith("decode:")?decodeURIComponent(value.slice(7)):encodeURIComponent(value);
  if(name==="HTML Formatter"||name==="CSS Formatter"||name==="JavaScript Formatter"){
   if(!value.trim())throw new Error("Masukkan kode yang ingin dirapikan.");
-  const prettier=await import("prettier/standalone");
-  const pluginName=name==="HTML Formatter"?"html":name==="CSS Formatter"?"postcss":"babel";
-  const plugin=await import("prettier/plugins/"+pluginName);
+  const plugin=name==="HTML Formatter"?htmlPlugin:name==="CSS Formatter"?postcssPlugin:babelPlugin;
   const parser=name==="HTML Formatter"?"html":name==="CSS Formatter"?"css":"babel";
   return await prettier.format(value,{parser,plugins:[plugin],tabWidth:2,useTabs:false,semi:true,singleQuote:false});
  }
