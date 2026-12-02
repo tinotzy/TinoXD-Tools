@@ -1,0 +1,38 @@
+const API = "https://komiku-rest-api.vercel.app";
+const json = (data, status = 200) => Response.json(data, {
+  status,
+  headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=180" }
+});
+
+export async function GET(request) {
+  const { searchParams } = new URL(request.url);
+  const action = searchParams.get("action") || "latest";
+  try {
+    let path = "";
+    if (action === "latest") path = "/terbaru";
+    else if (action === "search") {
+      const q = (searchParams.get("q") || "").trim().slice(0, 100);
+      if (!q) return json({ data: [] });
+      path = `/search?q=${encodeURIComponent(q)}`;
+    } else if (action === "detail") {
+      const slug = searchParams.get("slug") || "";
+      if (!/^[a-z0-9-]+$/i.test(slug)) return json({ error: "Slug komik tidak valid." }, 400);
+      path = `/detail-komik/${encodeURIComponent(slug)}`;
+    } else if (action === "chapter") {
+      const slug = searchParams.get("slug") || "";
+      const chapter = searchParams.get("chapter") || "";
+      if (!/^[a-z0-9-]+$/i.test(slug) || !/^[a-z0-9.-]+$/i.test(chapter)) return json({ error: "Chapter tidak valid." }, 400);
+      path = `/baca-chapter/${encodeURIComponent(slug)}/${encodeURIComponent(chapter)}`;
+    } else return json({ error: "Aksi tidak dikenal." }, 400);
+
+    const response = await fetch(`${API}${path}`, {
+      headers: { "Accept": "application/json", "User-Agent": "TinoXD-Tools/1.0" },
+      next: { revalidate: 60 }
+    });
+    if (!response.ok) return json({ error: "Layanan Komiku sedang tidak tersedia. Coba lagi nanti." }, 502);
+    const data = await response.json();
+    return json(data);
+  } catch {
+    return json({ error: "Gagal menghubungi layanan Komiku. Coba lagi sebentar." }, 502);
+  }
+}
