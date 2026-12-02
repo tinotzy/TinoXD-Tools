@@ -1,9 +1,10 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export default function AnimePage() {
   const [items,setItems]=useState([]), [query,setQuery]=useState(""), [selected,setSelected]=useState(null);
   const [loading,setLoading]=useState(false), [error,setError]=useState(""), [offset,setOffset]=useState(0), [total,setTotal]=useState(0);
+  const playerRef=useRef(null);
 
   async function load(term=query,next=0,append=false) {
     setLoading(true); setError("");
@@ -21,11 +22,12 @@ export default function AnimePage() {
       setSelected(d.data);
     } catch(e) { setError(e.message); } finally { setLoading(false); }
   }
+  function fullscreen(){ if(playerRef.current?.requestFullscreen) playerRef.current.requestFullscreen(); }
   useEffect(()=>{load("",0);},[]);
 
   return <main className="comic-page"><div className="comic-shell">
     <header className="comic-nav"><a className="comic-brand" href="/"><span className="comic-logo">T</span> Tino<span>Tools</span></a><a className="back-home" href="/">← Kembali ke tools</a></header>
-    <section className="comic-hero"><div className="comic-kicker">TINOTOOLS ANIME LIBRARY</div><h1>Explore <span>Anime.</span></h1><p>Temukan anime, lihat detail, dan putar video resmi yang mendukung embed langsung.</p></section>
+    <section className="comic-hero"><div className="comic-kicker">TINOTOOLS ANIME LIBRARY</div><h1>Explore <span>Anime.</span></h1><p>Jelajahi katalog anime dan nikmati video resmi yang tersedia untuk diputar langsung.</p></section>
     <div className="comic-tabs"><a className="donghua-tab active" href="/anime">Anime</a><a className="donghua-tab" href="/donghua">Donghua</a><a className="donghua-tab" href="/comics">Manga & Comic Reader</a></div>
     {!selected ? <>
       <form className="comic-search" onSubmit={e=>{e.preventDefault();load(query,0);}}><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Cari judul anime..."/><button disabled={loading}>Cari</button></form>
@@ -39,10 +41,27 @@ export default function AnimePage() {
       <div className="detail-layout"><div className="detail-cover">{selected.poster?<img src={selected.poster} alt={selected.title}/>:<span>ア</span>}</div><div className="detail-info"><div className="comic-kicker">ANIME DETAILS</div><h2>{selected.title}</h2>{selected.altTitle&&<p>{selected.altTitle}</p>}
       <div className="donghua-stats"><span>{selected.status}</span><span>{selected.subtype}</span><span>{selected.episodes||"?"} episode</span><span>{selected.year||"Tahun tidak diketahui"}</span>{selected.rating&&<span>Rating {selected.rating}</span>}</div>
       <p>{selected.synopsis||"Sinopsis belum tersedia."}</p><div className="detail-actions"><a className="donghua-link" href={selected.url} target="_blank" rel="noreferrer">Detail di Kitsu ↗</a></div></div></div>
-      <section className="anime-watch"><div className="comic-kicker">WATCH PLAYER</div><h2>{selected.trailerId?"Video resmi / trailer":"Video belum tersedia"}</h2>
-        {selected.trailerId?<div className="anime-player"><iframe src={"https://www.youtube-nocookie.com/embed/"+encodeURIComponent(selected.trailerId)} title={"Video "+selected.title} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"/></div>:<div className="comic-state">Judul ini belum memiliki video yang dapat diputar langsung dari sumber katalog. Gunakan tautan penyedia resmi di bawah untuk mengecek ketersediaannya.</div>}
-        <div className="anime-provider-links"><a href={"https://www.crunchyroll.com/search?q="+encodeURIComponent(selected.title)} target="_blank" rel="noreferrer">Cari di Crunchyroll ↗</a><a href={"https://www.youtube.com/results?search_query="+encodeURIComponent(selected.title+" official full episodes")} target="_blank" rel="noreferrer">Cari kanal resmi YouTube ↗</a></div>
-        <p className="notice">Player hanya memuat video YouTube yang disediakan pemilik konten. Episode penuh hanya dapat diputar di sini jika pemegang hak menyediakan tautan embed resmi yang diizinkan.</p>
+
+      <section className="anime-watch">
+        <div className="anime-watch-heading"><div><div className="comic-kicker">TINOTOOLS VIDEO PLAYER</div><h2>Watch {selected.title}</h2><p>Player video resmi · Tampilan responsif</p></div><span className="anime-live-tag">VIDEO RESMI</span></div>
+        <div className="anime-watch-layout">
+          <div className="anime-main-player">
+            <div className="anime-player" ref={playerRef}>
+              {selected.trailerId?<iframe src={"https://www.youtube-nocookie.com/embed/"+encodeURIComponent(selected.trailerId)+"?rel=0&modestbranding=1"} title={"Video resmi "+selected.title} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"/>:<div className="anime-no-video"><span>▶</span><strong>Belum ada video untuk judul ini</strong><p>Trailer resmi belum disediakan oleh katalog.</p></div>}
+            </div>
+            <div className="anime-now-playing"><div><small>SEDANG DIPUTAR</small><strong>{selected.trailerId?"Trailer resmi — "+selected.title:"Video belum tersedia"}</strong></div>{selected.trailerId&&<button type="button" onClick={fullscreen}>⛶ Layar penuh</button>}</div>
+            <p className="anime-player-note">Gunakan kontrol bawaan video untuk play, pause, volume, dan kualitas jika tersedia dari YouTube.</p>
+          </div>
+          <aside className="anime-episode-panel">
+            <div className="anime-episode-head"><div><strong>Daftar video</strong><small>Konten yang tersedia</small></div><span>{selected.trailerId?"01":"00"}</span></div>
+            {selected.trailerId?<div className="anime-episode-active"><span className="anime-episode-thumb">▶</span><span><b>Trailer resmi</b><small>{selected.title}</small></span><i>NOW</i></div>:<div className="anime-empty-list">Belum ada video yang bisa diputar langsung.</div>}
+            <div className="anime-episode-divider"/>
+            <strong className="anime-panel-label">Tonton episode lengkap</strong>
+            <a className="anime-source-link" href={"https://www.crunchyroll.com/search?q="+encodeURIComponent(selected.title)} target="_blank" rel="noreferrer"><span>Crunchyroll</span><b>↗</b></a>
+            <a className="anime-source-link" href={"https://www.youtube.com/results?search_query="+encodeURIComponent(selected.title+" official")} target="_blank" rel="noreferrer"><span>YouTube resmi</span><b>↗</b></a>
+            <p className="anime-panel-note">Daftar episode lengkap dan tombol episode berikutnya akan aktif jika sumber video legal menyediakan tautan episode yang dapat disematkan. TinoTools tidak meng-host video.</p>
+          </aside>
+        </div>
       </section>
     </section>}
     <footer className="comic-footer">Metadata dan poster dari <a href="https://kitsu.io" target="_blank" rel="noreferrer">Kitsu</a>. Video diputar melalui embed YouTube resmi; TinoTools tidak meng-host file video.</footer>
