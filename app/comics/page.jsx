@@ -77,7 +77,7 @@ export default function ComicsPage() {
   const filteredHistory = useMemo(() => history.slice(0, 8), [history]);
 
   return <main className="comic-page"><div className="comic-shell">
-    <header className="comic-nav"><a className="comic-brand" href="/"> <span className="comic-logo">T</span> Tino<span>Tools</span></a><a className="back-home" href="/">← Kembali ke tools</a></header>
+    <header className="comic-nav"><a className="comic-brand" href="/"> <span className="comic-logo">T</span> Tino<span>Tools</span></a><div className="comic-nav-links"><a className="back-home" href="/komiku">Komiku</a><a className="back-home" href="/">← Kembali ke tools</a></div></header>
     <section className="comic-hero"><div className="comic-kicker">TINOTOOLS COMIC LIBRARY</div><h1>Find your next <span>story.</span></h1><p>Jelajahi manga dan baca chapter langsung dari katalog MangaDex.</p></section>
     <div className="comic-tabs">
       <button className={view !== "bookmarks" ? "active" : ""} onClick={() => setView("library")}>Discover</button>
