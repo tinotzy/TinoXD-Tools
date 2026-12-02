@@ -78,7 +78,7 @@ export default function WebsiteToApkPage() {
         <section className="webapk-panel">
           <form onSubmit={startBuild}>
             <label htmlFor="webapk-url">Website URL</label>
-            <input id="webapk-url" type="url" inputMode="url" autoCapitalize="none" placeholder="https://example.com" value={siteUrl} onChange={(e) => setSiteUrl(e.target.value)} required />
+            <input id="webapk-url" type="text" inputMode="url" autoCapitalize="none" placeholder="https://example.com" value={siteUrl} onChange={(e) => setSiteUrl(e.target.value)} required />
             <small>Website harus dapat diakses publik melalui HTTPS.</small>
             <label htmlFor="webapk-name">Nama aplikasi</label>
             <input id="webapk-name" type="text" maxLength={30} pattern="[A-Za-z0-9 ._-]+" title="Gunakan huruf, angka, spasi, titik, tanda hubung, atau garis bawah." placeholder="Contoh: Toko Online Saya" value={appName} onChange={(e) => setAppName(e.target.value)} required />
