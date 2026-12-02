@@ -22,10 +22,13 @@ function isPublicIp(address) {
   }
   if (family === 6) {
     const value = address.toLowerCase();
-    return !(value === "::" || value === "::1" || value.startsWith("fe8") ||
-      value.startsWith("fe9") || value.startsWith("fea") || value.startsWith("feb") ||
-      value.startsWith("fc") || value.startsWith("fd") || value.startsWith("ff") ||
-      value.startsWith("::ffff:") || value.startsWith("2001:db8:"));
+    if (value === "::" || value === "::1" || value.startsWith("::ffff:") ||
+        value.startsWith("fe8") || value.startsWith("fe9") ||
+        value.startsWith("fea") || value.startsWith("feb") ||
+        value.startsWith("fc") || value.startsWith("fd") ||
+        value.startsWith("ff") || value.startsWith("2001:db8:") ||
+        value.startsWith("2001:0:") || value.startsWith("2002:")) return false;
+    return value.startsWith("2") || value.startsWith("3");
   }
   return false;
 }
