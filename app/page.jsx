@@ -6,7 +6,7 @@ const tools = [
 ["Image Compressor","Image","Kompres ukuran gambar langsung di browser.","▧","soon"],["Image Resizer","Image","Ubah dimensi gambar dengan mudah.","⤢","soon"],["Image Converter","Image","Konversi format gambar.","◩","soon"],["Image Cropper","Image","Potong gambar sesuai kebutuhan.","▣","soon"],["Image to Base64","Image","Ubah gambar menjadi string Base64.","B","soon"],["Color Picker","Image","Ambil warna dari gambar.","◉","soon"],["QR Scanner","Image","Baca QR code dari gambar.","▦","soon"],
 ["QR Generator","Generator","Buat QR code dari teks atau tautan.","▦","soon"],["Password Generator","Generator","Buat password acak yang kuat.","✳","soon"],["UUID Generator","Generator","Buat identifier UUID unik.","⌗","soon"],["Random Number","Generator","Hasilkan angka acak sesuai rentang.","⚄","soon"],["Barcode Generator","Generator","Buat barcode untuk kebutuhan produk.","▥","soon"],
 ["Percentage Calculator","Calculator","Hitung persentase dan perubahan nilai.","%","soon"],["BMI Calculator","Calculator","Kalkulator indeks massa tubuh.","⚖","soon"],["Age Calculator","Calculator","Hitung usia dari tanggal lahir.","◷","soon"],["Scientific Calculator","Calculator","Kalkulator matematika ilmiah.","∑","soon"],["Unit Converter","Calculator","Konversi satuan panjang, berat, dan lainnya.","⇌","soon"],["Time Converter","Calculator","Konversi zona dan format waktu.","◴","soon"],
-["IP Lookup","Internet","Lihat informasi alamat IP publik.","⌁","soon"],["DNS Lookup","Internet","Periksa record DNS domain.","⌘","soon"],["HTTP Status Checker","Internet","Cari arti kode status HTTP.","↗","soon"],["User Agent Checker","Internet","Lihat informasi browser dan perangkat.","▤","soon"],["Website Response Checker","Internet","Periksa respons sebuah website.","◎","soon"],
+["IP Lookup","Internet","Lihat informasi alamat IP publik.","⌁","ready"],["DNS Lookup","Internet","Periksa record DNS domain.","⌘","ready"],["HTTP Status Checker","Internet","Cari arti kode status HTTP.","↗","ready"],["User Agent Checker","Internet","Lihat informasi browser dan perangkat.","▤","ready"],["Website Response Checker","Internet","Periksa respons sebuah website.","◎","ready"],
 ["HEX / RGB Converter","Color","Konversi warna HEX dan RGB.","◉","soon"],["Gradient Generator","Color","Buat kombinasi gradient CSS.","◒","soon"],["Color Palette","Color","Temukan kombinasi palet warna.","▦","soon"],["Contrast Checker","Color","Periksa kontras warna untuk aksesibilitas.","◐","soon"],
 ["PDF Merger","PDF","Gabungkan beberapa file PDF.","▤","soon"],["PDF Splitter","PDF","Pisahkan halaman dari dokumen PDF.","⫶","soon"],["PDF to Image","PDF","Ubah halaman PDF menjadi gambar.","▧","soon"],["Image to PDF","PDF","Satukan gambar menjadi dokumen PDF.","▣","soon"],["PDF Metadata","PDF","Lihat metadata dokumen PDF.","ⓘ","soon"],
 ["Manga Library","Comic Reader","Cari manga, lihat detail, dan jelajahi chapter MangaDex.","漫","ready"],["Komiku","Comic Reader","Jelajahi manga, manhwa, dan manhua dari Komiku.","冊","ready"],["Comic Reader","Comic Reader","Baca chapter manga dengan reader yang nyaman di HP.","▣","ready"],["Donghua Library","Donghua","Jelajahi katalog animasi Tiongkok.","中","ready"],["Anime Library","Anime","Cari anime dan putar video resmi yang mendukung embed.","ア","ready"]
@@ -23,14 +23,42 @@ function runTool(name,value){
  if(name==="JSON Formatter")return JSON.stringify(JSON.parse(value),null,2);
  if(name==="Base64 Encoder / Decoder")return value.startsWith("decode:")?atob(value.slice(7)):btoa(unescape(encodeURIComponent(value)));
  if(name==="URL Encoder / Decoder")return value.startsWith("decode:")?decodeURIComponent(value.slice(7)):encodeURIComponent(value);
+ if(name==="HTTP Status Checker"){
+  const code=Number(value.trim());if(!Number.isInteger(code)||code<100||code>599)throw new Error("Masukkan kode status HTTP antara 100 dan 599.");
+  const labels={100:"Continue",101:"Switching Protocols",200:"OK",201:"Created",202:"Accepted",204:"No Content",301:"Moved Permanently",302:"Found",304:"Not Modified",307:"Temporary Redirect",308:"Permanent Redirect",400:"Bad Request",401:"Unauthorized",403:"Forbidden",404:"Not Found",405:"Method Not Allowed",408:"Request Timeout",409:"Conflict",410:"Gone",413:"Content Too Large",414:"URI Too Long",415:"Unsupported Media Type",418:"I'm a teapot",422:"Unprocessable Content",429:"Too Many Requests",451:"Unavailable For Legal Reasons",500:"Internal Server Error",501:"Not Implemented",502:"Bad Gateway",503:"Service Unavailable",504:"Gateway Timeout",505:"HTTP Version Not Supported"};
+  const category=code<200?"Informational":code<300?"Success":code<400?"Redirection":code<500?"Client Error":"Server Error";
+  return JSON.stringify({code,status:labels[code]||"Kode status terdaftar/khusus",category,meaning:code<200?"Informasi proses komunikasi.":code<300?"Permintaan berhasil diproses.":code<400?"Terjadi pengalihan atau resource tidak berubah.":code<500?"Periksa permintaan dari sisi klien.":"Terjadi masalah pada server."},null,2);
+ }
  return "Tool belum tersedia.";
 }
 export default function Home(){
- const [query,setQuery]=useState("");const [category,setCategory]=useState("All Tools");const [selected,setSelected]=useState(null);const [input,setInput]=useState("");const [output,setOutput]=useState("");const [error,setError]=useState("");
+ const [query,setQuery]=useState("");const [category,setCategory]=useState("All Tools");const [selected,setSelected]=useState(null);const [input,setInput]=useState("");const [output,setOutput]=useState("");const [error,setError]=useState("");const [busy,setBusy]=useState(false);
  const filtered=useMemo(()=>tools.filter(t=>(category==="All Tools"||t[1]===category)&&(`${t[0]} ${t[1]} ${t[2]}`).toLowerCase().includes(query.toLowerCase())),[category,query]);
  const readyCount=tools.filter(t=>t[4]==="ready").length;
  function openTool(tool){if(tool[0]==="Komiku"){window.location.href="/komiku";return;}if(tool[1]==="Comic Reader"){window.location.href="/comics";return;}if(tool[1]==="Donghua"){window.location.href="/donghua";return;}if(tool[1]==="Anime"){window.location.href="/anime";return;}if(tool[4]!=="ready")return;setSelected(tool);setInput("");setOutput("");setError("");}
- function execute(){try{setError("");setOutput(runTool(selected[0],input));}catch(e){setOutput("");setError("Input tidak valid. Periksa kembali teks atau format yang dimasukkan.");}}
+ async function execute(){
+  if(!selected||busy)return;
+  try{
+   setBusy(true);setError("");setOutput("");
+   const name=selected[0];
+   if(name==="User Agent Checker"){
+    const info={userAgent:navigator.userAgent,platform:navigator.platform||"Tidak terdeteksi",language:navigator.language,languages:navigator.languages,online:navigator.onLine,cookiesEnabled:navigator.cookieEnabled,screen:{width:screen.width,height:screen.height,pixelRatio:devicePixelRatio},viewport:{width:innerWidth,height:innerHeight}};
+    setOutput(JSON.stringify(info,null,2));return;
+   }
+   if(name==="IP Lookup"||name==="DNS Lookup"||name==="Website Response Checker"){
+    const action=name==="IP Lookup"?"ip":name==="DNS Lookup"?"dns":"website";
+    const params=new URLSearchParams({action});
+    if(name==="DNS Lookup")params.set("domain",input.trim());
+    if(name==="Website Response Checker")params.set("url",input.trim());
+    const response=await fetch("/api/internet?"+params.toString());
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.error||"Pemeriksaan gagal.");
+    setOutput(JSON.stringify(data,null,2));return;
+   }
+   setOutput(runTool(name,input));
+  }catch(e){setOutput("");setError(e.message||"Terjadi kesalahan. Coba lagi.");}
+  finally{setBusy(false);}
+ }
  return <main className="tx-home"><div className="tx-wrap">
   <header className="tx-header"><a className="tx-brand" href="/"><span className="tx-mark">T</span><span>TinoXD <b>Tools</b></span></a><nav><a href="#tx-tools">Explore tools</a><a href="#tx-about">About</a><span className="tx-online"><i/> All services online</span></nav></header>
   <section className="tx-hero"><div className="tx-hero-copy"><span className="tx-overline">A BETTER WAY TO GET THINGS DONE</span><h1>Everyday tools,<br/><span>made simple.</span></h1><p>Kumpulan alat digital praktis untuk membantu pekerjaan sehari-hari. Gratis, ringan, dan bisa langsung digunakan dari browser.</p><a href="#tx-tools" className="tx-cta">Jelajahi tools <span>↗</span></a></div><aside className="tx-hero-aside"><span className="tx-aside-label">THE COLLECTION</span><strong>{String(tools.length).padStart(2,"0")}</strong><p>TOOLS & UTILITIES</p><div className="tx-aside-line"/><div><b>{readyCount}</b><span> siap digunakan sekarang</span></div></aside></section>
@@ -41,6 +69,6 @@ export default function Home(){
   <section className="tx-about" id="tx-about"><div><span className="tx-overline">WHY TINOXD TOOLS</span><h2>Less friction.<br/>More done.</h2></div><p>Dibuat untuk hal-hal kecil yang sering menyita waktu. Tanpa akun, tanpa instalasi, dan tanpa proses yang berbelit.</p></section>
   <footer className="tx-footer"><a className="tx-brand" href="/"><span className="tx-mark">T</span><span>TinoXD <b>Tools</b></span></a><span>© 2026 TinoXD Tools</span><span>Simple utilities for everyday work.</span></footer>
  </div>
- {selected&&<div className="modal-backdrop" onClick={()=>setSelected(null)}><section className="modal" onClick={e=>e.stopPropagation()}><div className="modal-top"><div><div className="tag">{selected[1]} TOOL</div><h2>{selected[0]}</h2></div><button className="close" onClick={()=>setSelected(null)}>×</button></div><textarea className="tool-input" placeholder="Masukkan teks di sini..." value={input} onChange={e=>setInput(e.target.value)}/><div className="action-row"><button className="primary-btn" onClick={execute}>Process</button><button className="secondary-btn" onClick={()=>{setInput("");setOutput("");setError("");}}>Clear</button>{output&&<button className="secondary-btn" onClick={()=>navigator.clipboard?.writeText(output)}>Copy result</button>}</div>{error&&<p className="notice" style={{color:"#ff8f9a"}}>{error}</p>}{output&&<div className="tool-output">{output}</div>}<p className="notice">Proses dilakukan langsung di browser kamu.</p></section></div>}
+ {selected&&<div className="modal-backdrop" onClick={()=>setSelected(null)}><section className="modal" onClick={e=>e.stopPropagation()}><div className="modal-top"><div><div className="tag">{selected[1]} TOOL</div><h2>{selected[0]}</h2></div><button className="close" onClick={()=>setSelected(null)}>×</button></div><textarea className="tool-input" placeholder={selected[0]==="DNS Lookup"?"Masukkan domain, contoh: example.com":selected[0]==="Website Response Checker"?"Masukkan URL lengkap, contoh: https://example.com":selected[0]==="HTTP Status Checker"?"Masukkan kode status, contoh: 404":selected[0]==="User Agent Checker"||selected[0]==="IP Lookup"?"Tidak perlu input. Tekan tombol pemeriksaan.":"Masukkan teks di sini..."} value={input} onChange={e=>setInput(e.target.value)} disabled={busy}/><div className="action-row"><button className="primary-btn" onClick={execute} disabled={busy}>{busy?"Memeriksa...":selected[0]==="IP Lookup"||selected[0]==="User Agent Checker"?"Check now":"Process"}</button><button className="secondary-btn" onClick={()=>{setInput("");setOutput("");setError("");}}>Clear</button>{output&&<button className="secondary-btn" onClick={()=>navigator.clipboard?.writeText(output)}>Copy result</button>}</div>{error&&<p className="notice" style={{color:"#ff8f9a"}}>{error}</p>}{output&&<div className="tool-output">{output}</div>}<p className="notice">{selected[1]==="Internet"?"Hasil pemeriksaan diambil saat tombol dijalankan.":"Proses dilakukan langsung di browser kamu."}</p></section></div>}
  </main>;
 }
