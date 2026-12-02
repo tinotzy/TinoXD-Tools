@@ -596,3 +596,102 @@ body{background:#0e0f15!important;color:#f0eff6;font-family:Inter,ui-sans-serif,
     transform: none !important;
   }
 }
+
+
+/* Catalog interaction polish — Komiku, Anime & Donghua */
+[data-scroll-motion-root] .comic-nav,
+[data-scroll-motion-root] .comic-hero,
+[data-scroll-motion-root] .comic-tabs,
+[data-scroll-motion-root] .comic-search,
+[data-scroll-motion-root] .comic-section-head,
+[data-scroll-motion-root] .manga-card,
+[data-scroll-motion-root] .detail-layout,
+[data-scroll-motion-root] .chapter-list > button,
+[data-scroll-motion-root] .anime-watch,
+[data-scroll-motion-root] .anime-episode-panel,
+[data-scroll-motion-root] .donghua-more button,
+[data-scroll-motion-root] .comic-footer {
+  backface-visibility: hidden;
+}
+.comic-page .comic-tabs button,
+.comic-page .donghua-tab,
+.comic-page .comic-search button,
+.comic-page .text-back,
+.comic-page .donghua-more button,
+.comic-page .donghua-link,
+.comic-page .chapter-list > button,
+.comic-page .anime-source-link,
+.comic-page .anime-now-playing button {
+  transition: color .2s ease, background-color .2s ease, border-color .2s ease, transform .2s ease, box-shadow .2s ease;
+}
+.comic-page .comic-tabs button:hover,
+.comic-page .donghua-tab:hover,
+.comic-page .comic-search button:hover,
+.comic-page .donghua-more button:hover,
+.comic-page .donghua-link:hover,
+.comic-page .anime-source-link:hover,
+.comic-page .anime-now-playing button:hover {
+  transform: translateY(-2px);
+  border-color: #76689e;
+}
+.comic-page .comic-search button:active,
+.comic-page .comic-tabs button:active,
+.comic-page .donghua-more button:active,
+.comic-page .donghua-link:active {
+  transform: scale(.98);
+}
+.comic-page .manga-card {
+  transition: transform .24s ease, border-color .24s ease, background-color .24s ease, box-shadow .24s ease;
+  transform: translateZ(0);
+}
+.comic-page .manga-card:hover {
+  transform: translateY(-4px);
+  border-color: #71618f;
+  background: #191824;
+  box-shadow: 0 12px 28px rgba(0,0,0,.2);
+}
+.comic-page .manga-cover img,
+.comic-page .detail-cover img {
+  transition: transform .45s cubic-bezier(.2,.7,.2,1), filter .3s ease;
+}
+.comic-page .manga-card:hover .manga-cover img {
+  transform: scale(1.035);
+  filter: saturate(1.06);
+}
+.comic-page .manga-meta strong,
+.comic-page .chapter-list button strong {
+  transition: color .2s ease;
+}
+.comic-page .manga-card:hover .manga-meta strong,
+.comic-page .chapter-list button:hover strong {
+  color: #d8cef2;
+}
+.comic-page .anime-player,
+.comic-page .anime-episode-panel,
+.comic-page .detail-cover {
+  overflow: hidden;
+}
+.comic-page .anime-player iframe {
+  transition: filter .25s ease;
+}
+.comic-page .comic-search input:focus-visible,
+.comic-page button:focus-visible,
+.comic-page a:focus-visible {
+  outline: 2px solid #b5a4e9;
+  outline-offset: 3px;
+}
+@media (hover:none) {
+  .comic-page .manga-card:hover { transform: none; box-shadow: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .comic-page .manga-card,
+  .comic-page .manga-cover img,
+  .comic-page .comic-tabs button,
+  .comic-page .donghua-tab,
+  .comic-page .comic-search button,
+  .comic-page .donghua-more button,
+  .comic-page .donghua-link,
+  .comic-page .chapter-list > button,
+  .comic-page .anime-source-link,
+  .comic-page .anime-now-playing button { transition: none !important; }
+}
