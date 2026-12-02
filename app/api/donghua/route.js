@@ -28,7 +28,7 @@ export async function GET(request) {
   try {
     if (action === "detail") {
       const id = searchParams.get("id");
-      if (!id || !/^\\d+$/.test(id)) return json({ error: "ID donghua tidak valid." }, 400);
+      if (!id || !/^\d+$/.test(id)) return json({ error: "ID donghua tidak valid." }, 400);
       const response = await fetch(API + "/anime/" + id, { headers, next: { revalidate: 180 } });
       if (!response.ok) return json({ error: "Detail donghua tidak tersedia." }, response.status);
       const payload = await response.json();
