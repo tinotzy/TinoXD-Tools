@@ -30,14 +30,14 @@ export default function AnimePage() {
     try {
       const url = new URL(videoUrl.trim());
       if (url.protocol !== "https:") throw new Error("Gunakan tautan HTTPS yang aman.");
-      const host = url.hostname.toLowerCase().replace(/^www\\./, "");
+      const host = url.hostname.toLowerCase().replace(/^www\./, "");
       let video = null;
       if (host === "youtu.be" || host === "youtube.com" || host.endsWith(".youtube.com") || host === "youtube-nocookie.com") {
         const id = host === "youtu.be" ? url.pathname.split("/").filter(Boolean)[0] :
-          (url.searchParams.get("v") || url.pathname.match(/\\/(?:embed|shorts)\\/([^/?]+)/)?.[1]);
+          (url.searchParams.get("v") || url.pathname.match(/\/(?:embed|shorts)\/([^/?]+)/)?.[1]);
         if (!id || !/^[A-Za-z0-9_-]{6,20}$/.test(id)) throw new Error("Link YouTube tidak valid.");
         video = { type: "youtube", src: "https://www.youtube-nocookie.com/embed/" + id };
-      } else if (/\\.(mp4|webm)$/i.test(url.pathname)) {
+      } else if (/\.(mp4|webm)$/i.test(url.pathname)) {
         video = { type: "file", src: url.href };
       } else throw new Error("Gunakan link YouTube atau file video MP4/WebM langsung.");
       setCustomVideo(video);
