@@ -12,7 +12,7 @@ const tools = [
 ["PDF Merger","PDF","Gabungkan beberapa file PDF.","▤","soon"],["PDF Splitter","PDF","Pisahkan halaman dari dokumen PDF.","⫶","soon"],["PDF to Image","PDF","Ubah halaman PDF menjadi gambar.","▧","soon"],["Image to PDF","PDF","Satukan gambar menjadi dokumen PDF.","▣","soon"],["PDF Metadata","PDF","Lihat metadata dokumen PDF.","ⓘ","soon"],
 ["Manga Library","Comic Reader","Cari manga, lihat detail, dan jelajahi chapter.","漫","ready"],["Comic Reader","Comic Reader","Baca chapter manga dengan reader yang nyaman di HP.","▣","ready"],["Donghua Library","Donghua","Jelajahi katalog animasi Tiongkok.","中","ready"],["Anime Library","Anime","Cari anime dan putar video resmi yang mendukung embed.","ア","ready"]
 ];
-const cats=["All Tools","Text","Developer","Image","PDF","Generator","Calculator","Internet","Color","Comic Reader","Donghua"];
+const cats=["All Tools","Text","Developer","Image","PDF","Generator","Calculator","Internet","Color","Comic Reader","Donghua","Anime"];
 function runTool(name,value){
  if(name==="Word Counter"){const words=value.trim()?value.trim().split(/\s+/).length:0;return `Words: ${words}\nCharacters: ${value.length}\nCharacters (no spaces): ${value.replace(/\s/g,"").length}\nSentences: ${value.split(/[.!?]+/).filter(x=>x.trim()).length}\nParagraphs: ${value.split(/\n\s*\n/).filter(x=>x.trim()).length}`}
  if(name==="Case Converter")return value.toUpperCase()+"\n\n--- lowercase ---\n"+value.toLowerCase()+"\n\n--- Title Case ---\n"+value.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
