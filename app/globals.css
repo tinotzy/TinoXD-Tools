@@ -22,3 +22,46 @@
 .anime-provider-links{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
 .anime-provider-links a{font-size:12px;color:#d8c7ff;text-decoration:none;border:1px solid #9b70ff55;background:#8d5cff18;border-radius:10px;padding:10px 13px}
 .anime-provider-links a:hover{background:#8d5cff35}
+
+
+/* Anime streaming-style player */
+.anime-watch{margin-top:30px;padding:22px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,#151321,#100e19)}
+.anime-watch-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
+.anime-watch-heading h2{font-size:21px;margin:7px 0 4px;letter-spacing:-.5px}
+.anime-watch-heading p{font-size:11px;color:#928ba2;margin:0}
+.anime-live-tag{font-size:9px;letter-spacing:1px;color:#cbb5ff;border:1px solid #9b70ff55;background:#8d5cff1c;border-radius:30px;padding:8px 11px;white-space:nowrap}
+.anime-watch-layout{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:16px;align-items:start}
+.anime-main-player{min-width:0}
+.anime-player{position:relative;width:100%;aspect-ratio:16/9;background:#05040a;border-radius:13px;overflow:hidden}
+.anime-player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.anime-no-video{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;color:#aaa3b8}
+.anime-no-video>span{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:#9b70ff20;color:#c6aaff;font-size:20px;margin-bottom:13px}
+.anime-no-video strong{font-size:13px;color:#eee}
+.anime-no-video p{font-size:11px}
+.anime-now-playing{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 2px 8px}
+.anime-now-playing small,.anime-now-playing strong{display:block}
+.anime-now-playing small{font-size:9px;letter-spacing:1.2px;color:#a68bd7;margin-bottom:5px}
+.anime-now-playing strong{font-size:12px}
+.anime-now-playing button{border:1px solid #9b70ff55;background:#8d5cff1c;color:#d8c7ff;border-radius:9px;padding:9px 11px;font-size:10px;white-space:nowrap}
+.anime-player-note,.anime-panel-note{font-size:10px;line-height:1.7;color:#898297;margin:7px 2px}
+.anime-episode-panel{background:#0c0b13;border:1px solid var(--line);border-radius:13px;padding:14px;min-width:0}
+.anime-episode-head{display:flex;justify-content:space-between;align-items:center;padding-bottom:13px;border-bottom:1px solid var(--line)}
+.anime-episode-head strong,.anime-episode-head small{display:block}
+.anime-episode-head strong{font-size:13px}
+.anime-episode-head small{font-size:10px;color:#8f899e;margin-top:4px}
+.anime-episode-head>span{font-size:11px;color:#b99aff}
+.anime-episode-active{display:flex;align-items:center;gap:9px;padding:12px 0}
+.anime-episode-thumb{width:48px;height:36px;flex:0 0 48px;border-radius:7px;display:grid;place-items:center;background:linear-gradient(135deg,#38265b,#171225);color:#d3baff;font-size:13px}
+.anime-episode-active>span:nth-child(2){min-width:0;flex:1}
+.anime-episode-active b,.anime-episode-active small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.anime-episode-active b{font-size:10px}
+.anime-episode-active small{font-size:9px;color:#91899e;margin-top:4px}
+.anime-episode-active i{font-style:normal;font-size:8px;color:#c4a4ff;letter-spacing:.7px}
+.anime-empty-list{padding:18px 0;color:#91899e;font-size:10px;line-height:1.6}
+.anime-episode-divider{height:1px;background:var(--line);margin:3px 0 13px}
+.anime-panel-label{display:block;font-size:10px;margin-bottom:9px}
+.anime-source-link{display:flex;justify-content:space-between;align-items:center;text-decoration:none;color:#d7c7f4;font-size:10px;padding:10px 11px;border:1px solid var(--line);border-radius:8px;margin-top:7px;background:#ffffff05}
+.anime-source-link:hover{border-color:#9b70ff77;background:#9b70ff12}
+.anime-source-link b{color:#b99aff}
+@media(max-width:760px){.anime-watch{padding:14px}.anime-watch-layout{grid-template-columns:1fr}.anime-episode-panel{order:2}.anime-watch-heading h2{font-size:18px}}
+@media(max-width:430px){.anime-now-playing{align-items:flex-start}.anime-now-playing strong{font-size:10px}.anime-now-playing button{font-size:9px;padding:8px}.anime-watch-heading{align-items:flex-start}}
