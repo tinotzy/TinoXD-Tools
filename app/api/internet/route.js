@@ -32,9 +32,15 @@ async function ipLookup() {
     isp: data.connection?.isp, organization: data.connection?.org, timezone: data.timezone?.id
   };
 }
-async function dnsLookup(domain) {
-  const host = domain.trim().toLowerCase().replace(/^https?:\\/\\//, "").split("/")[0].replace(/\\.$/, "");
-  if (!host || host.length > 253 || !/^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(host)) {
+async function dnsLookup(input) {
+  let host;
+  try {
+    const candidate = input.trim().includes("://") ? new URL(input.trim()) : new URL("https://" + input.trim());
+    host = candidate.hostname.toLowerCase().replace(/\.$/, "");
+  } catch {
+    throw new Error("Masukkan nama domain yang valid, misalnya example.com.");
+  }
+  if (!host || host.length > 253 || host.includes(" ") || net.isIP(host)) {
     throw new Error("Masukkan nama domain yang valid, misalnya example.com.");
   }
   const types = ["A", "AAAA", "MX", "TXT", "NS", "CNAME"];
