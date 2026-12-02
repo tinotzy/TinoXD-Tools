@@ -91,7 +91,7 @@ export default function KomikuPage() {
 
   async function openChapter(chapter) {
     const slug = selected?.slug || slugOf(selected);
-    const number = chapter?.chapterNumber ?? chapter?.chapter ?? chapter?.number ?? chapter?.title?.match(/[0-9]+(?:\\.[0-9]+)?/)?.[0];
+    const number = chapter?.chapterNumber ?? chapter?.chapter ?? chapter?.number ?? chapter?.title?.match(/[0-9]+(?:[.][0-9]+)?/)?.[0];
     const chapterSlug = chapter?.slug || chapter?.chapterSlug;
     const chapterId = chapterSlug || number;
     if (!slug || chapterId == null) { setError("Nomor chapter tidak dikenali."); return; }
