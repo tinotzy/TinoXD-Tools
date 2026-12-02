@@ -88,7 +88,7 @@ export async function POST(request) {
   const appName = String(body.appName || "").trim();
   const requestId = String(body.requestId || "").trim();
   const appId = String(body.appId || "").trim();
-  if (appName.length < 2 || appName.length > 30 || /[<>\r\n]/.test(appName)) {
+  if (appName.length < 2 || appName.length > 30 || !/^[\p{L}\p{N} ._-]+$/u.test(appName)) {
     return NextResponse.json({ error: "Nama aplikasi harus 2–30 karakter." }, { status: 400 });
   }
   if (!/^[a-f0-9-]{36}$/.test(requestId) || !/^com\.tinoxd\.webapp\.[a-f0-9]{8}$/.test(appId)) {
