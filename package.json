@@ -15,8 +15,7 @@
     "react-dom": "^19.1.0",
     "cheerio": "^1.2.0",
     "gsap": "^3.13.0",
-    "prettier": "^3.5.3",
-    "fflate": "^0.8.2"
+    "prettier": "^3.5.3"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.1.11",
