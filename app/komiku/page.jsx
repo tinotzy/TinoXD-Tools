@@ -7,6 +7,7 @@ const api = (params) => "/api/komiku?" + new URLSearchParams(params).toString();
 const titleOf = (item) => item?.title || item?.name || "Komik tanpa judul";
 const slugOf = (item) => item?.slug || item?.mangaSlug || item?.href?.split("/").filter(Boolean).pop() || item?.detailUrl?.split("/").filter(Boolean).pop() || item?.apiDetailLink?.split("/").filter(Boolean).pop() || item?.originalLink?.split("/").filter(Boolean).pop() || "";
 const imageOf = (item) => item?.thumbnail || item?.cover || item?.image || item?.poster || "";
+const imageProxy = (url) => url ? "/api/komiku?action=image&url=" + encodeURIComponent(url) : "";
 const categories = [
   { id: "latest", label: "Terbaru" },
   { id: "popular", label: "Populer" },
@@ -91,7 +92,9 @@ export default function KomikuPage() {
 
   async function openChapter(chapter) {
     const slug = selected?.slug || slugOf(selected);
-    const number = chapter?.chapterNumber ?? chapter?.chapter ?? chapter?.number ?? chapter?.title?.match(/[0-9]+(?:[.][0-9]+)?/)?.[0];
+    const link = chapter?.apiLink || chapter?.url || chapter?.href || "";
+    const linkedNumber = link.split("/").filter(Boolean).pop();
+    const number = chapter?.chapterNumber ?? chapter?.chapter ?? chapter?.number ?? chapter?.title?.match(/[0-9]+(?:[.][0-9]+)?/)?.[0] ?? (linkedNumber && /^[0-9]+(?:[.][0-9]+)?$/.test(linkedNumber) ? linkedNumber : null);
     const chapterSlug = chapter?.slug || chapter?.chapterSlug;
     const chapterId = chapterSlug || number;
     if (!slug || chapterId == null) { setError("Nomor chapter tidak dikenali."); return; }
@@ -133,7 +136,7 @@ export default function KomikuPage() {
       {loading && <SkeletonCards count={12} />}
       {error && !loading && <div className="comic-error">{error}</div>}
       {!loading && !error && <div className="manga-grid">{items.map((item, index) => <button type="button" className="manga-card" key={slugOf(item) || index} onClick={() => openDetail(item)}>
-        <div className="manga-cover">{imageOf(item) ? <img src={imageOf(item)} alt={titleOf(item)} loading="lazy" /> : <span>漫</span>}</div>
+        <div className="manga-cover">{imageOf(item) ? <img src={imageProxy(imageOf(item))} alt={titleOf(item)} loading="lazy" /> : <span>漫</span>}</div>
         <div className="manga-meta"><strong>{titleOf(item)}</strong><small>{item?.type || item?.latestChapterTitle || item?.chapter || "Komik"}</small></div>
       </button>)}</div>}
     </>}
@@ -141,7 +144,7 @@ export default function KomikuPage() {
     {view === "detail" && selected && <section className="comic-detail">
       <button className="text-back" type="button" onClick={() => setView("library")}>← Kembali ke katalog</button>
       <div className="detail-layout">
-        <div className="detail-cover">{imageOf(selected) ? <img src={imageOf(selected)} alt={titleOf(selected)} /> : <span>漫</span>}</div>
+        <div className="detail-cover">{imageOf(selected) ? <img src={imageProxy(imageOf(selected))} alt={titleOf(selected)} /> : <span>漫</span>}</div>
         <div className="detail-info"><div className="comic-kicker">DETAIL KOMIK</div><h2>{titleOf(selected)}</h2>
           <p>{selected.description || selected.synopsis || "Deskripsi belum tersedia dari sumber."}</p>
           <div className="detail-actions"><span>{(selected.genres || []).map((g) => typeof g === "string" ? g : g?.name).filter(Boolean).join(" · ")}</span></div>
@@ -159,7 +162,7 @@ export default function KomikuPage() {
       <div className="reader-top"><button className="text-back" type="button" onClick={() => setView("detail")}>← Daftar chapter</button><div><strong>{titleOf(selected)}</strong><small>{activeChapter?.title || "Chapter"}</small></div></div>
       {busy && <div className="comic-state">Memuat halaman...</div>}
       {error && <div className="comic-error">{error}</div>}
-      {pages.map((src, index) => <img className="reader-page" key={src + index} src={src.startsWith("http") ? src : ""} alt={"Halaman " + (index + 1)} loading={index > 2 ? "lazy" : "eager"} />)}
+      {pages.map((src, index) => <img className="reader-page" key={src + index} src={imageProxy(src)} alt={"Halaman " + (index + 1)} loading={index > 2 ? "lazy" : "eager"} />)}
       {pages.length > 0 && <div className="comic-state">Akhir chapter</div>}
     </section>}
 
