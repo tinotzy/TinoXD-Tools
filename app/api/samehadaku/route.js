@@ -73,10 +73,10 @@ export async function GET(request) {
   try {
     if (action === "season") {
       const result = await firstNonEmptyList([
-        { url: LEGACY + "/season" },
-        { url: LEGACY + "/", pick: (data) => data?.season || data?.results || data?.data?.season || data?.latest || [] },
-        { url: LEGACY + "/page/1", pick: (data) => data?.season || data?.results || data?.data?.season || data?.latest || [] },
-        { url: SANKA + "/anime/samehadaku/search/" + encodeURIComponent("anime") }
+        { url: SANKA + "/anime/samehadaku/home" },
+        { url: LEGACY + "/" },
+        { url: LEGACY + "/page/1" },
+        { url: LEGACY + "/season" }
       ]);
       const items = result.list.map(normalizeItem).filter(item => item.title !== "Anime tanpa judul");
       return reply({ data: items, source: result.source, rawCount: result.list.length });
@@ -87,8 +87,8 @@ export async function GET(request) {
       if (!q || q.length > 100) return reply({ error: "Masukkan judul anime yang ingin dicari." }, 400);
       const term = encodeURIComponent(q);
       const result = await firstNonEmptyList([
-        { url: LEGACY + "/search/" + term + "/" + page },
-        { url: SANKA + "/anime/samehadaku/search/" + term }
+        { url: SANKA + "/anime/samehadaku/search/" + term },
+        { url: LEGACY + "/search/" + term + "/" + page }
       ]);
       const list = result.list;
       return reply({ data: list.map(normalizeItem), source: result.source, rawCount: list.length });
@@ -97,8 +97,8 @@ export async function GET(request) {
       const slug = cleanPath(searchParams.get("slug"));
       const encoded = encodeURIComponent(slug);
       const result = await firstWorking([
-        LEGACY + "/anime/" + encoded,
-        SANKA + "/anime/samehadaku/detail/" + encoded
+        SANKA + "/anime/samehadaku/detail/" + encoded,
+        LEGACY + "/anime/" + encoded
       ]);
       const value = unwrap(result.data);
       const item = value && typeof value === "object" ? value : {};
