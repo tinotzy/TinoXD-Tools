@@ -574,3 +574,6 @@ body{background:#0e0f15!important;color:#f0eff6;font-family:Inter,ui-sans-serif,
 .skeleton-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @keyframes tx-skeleton-shimmer{100%{transform:translateX(100%)}}
 @media(prefers-reduced-motion:reduce){.skeleton-block::after{animation:none;transform:none;opacity:.12}}
+
+.comic-nav-links{display:flex;align-items:center;gap:18px}.komiku-source-link{align-self:center;color:#b9b0ca;text-decoration:none;font-size:12px;padding:9px 12px;border:1px solid var(--line);border-radius:20px}.komiku-source-link:hover{color:#fff;border-color:#9b70ff77}
+@media(max-width:640px){.comic-nav-links{gap:10px}.comic-nav-links a{font-size:11px}.manga-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
