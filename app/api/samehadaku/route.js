@@ -136,7 +136,10 @@ export async function GET(request) {
       };
       const titleQuery = "Kikansha no Mahou wa Tokubetsu desu Season 2";
       const detailUrls = [
-        ...(sourceUrl ? [IKHLAS + "/api/anime/samehadaku/detail?url=" + encodeURIComponent(sourceUrl)] : []),
+        ...(sourceUrl ? [
+          IKHLAS + "/api/anime/samehadaku-detail?url=" + encodeURIComponent(sourceUrl),
+          IKHLAS + "/api/anime/samehadaku/detail?url=" + encodeURIComponent(sourceUrl)
+        ] : []),
         SANKA + "/anime/samehadaku/detail/" + encodeURIComponent(requestedSlug),
         LEGACY + "/anime/" + encodeURIComponent(requestedSlug)
       ];
