@@ -33,7 +33,7 @@ function validPublicAddress(address) {
   return false;
 }
 async function resolvePublicHost(host) {
-  const normalized = host.replace(/^\\[|\\]$/g, "");
+  const normalized = host.startsWith("[") && host.endsWith("]") ? host.slice(1, -1) : host;
   if (net.isIP(normalized)) {
     if (!validPublicAddress(normalized)) throw new Error("Alamat IP privat atau khusus tidak diizinkan.");
     return [{ address: normalized, family: net.isIP(normalized) }];
@@ -53,7 +53,7 @@ async function resolvePublicHost(host) {
 function pinnedHeadRequest(url, address) {
   return new Promise((resolve, reject) => {
     const transport = url.protocol === "https:" ? https : http;
-    const hostname = url.hostname.replace(/^\\[|\\]$/g, "");
+    const hostname = url.hostname.startsWith("[") && url.hostname.endsWith("]") ? url.hostname.slice(1, -1) : url.hostname;
     const req = transport.request({
       protocol: url.protocol, hostname,
       port: url.port || (url.protocol === "https:" ? 443 : 80),
