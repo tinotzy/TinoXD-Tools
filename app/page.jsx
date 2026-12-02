@@ -42,11 +42,14 @@ async function runTool(name,value){
   return JSON.stringify({header,payload,signature:parts[2],expiration:exp,expired:payload.exp?Date.now()>=payload.exp*1000:null,note:"Signature tidak diverifikasi; ini hanya decoder lokal."},null,2);
  }
  if(name==="Regex Tester"){
-  const lines=value.split(/\\r?\\n/);const expression=(lines.shift()||"").trim();
-  if(!expression)throw new Error("Baris pertama harus berisi pola regex, contoh: /\\\\d+/gi. Baris berikutnya adalah teks uji.");
-  const match=expression.match(/^\\/(.*)\\/([dgimsuvy]*)$/s);
-  if(!match)throw new Error("Gunakan format /pola/flags pada baris pertama, contoh: /cat/gi.");
-  const pattern=new RegExp(match[1],match[2]);const sample=lines.join("\\n");const matches=[...sample.matchAll(new RegExp(pattern.source,pattern.flags.includes("g")?pattern.flags:pattern.flags+"g"))].map(m=>({match:m[0],index:m.index,groups:m.groups||null}));
+  const lines=value.split(String.fromCharCode(10));const expression=(lines.shift()||"").trim();
+  const lastSlash=expression.lastIndexOf("/");
+  if(!expression.startsWith("/")||lastSlash===0)throw new Error("Baris pertama harus berformat /pola/flags, contoh: /cat/gi. Baris berikutnya adalah teks uji.");
+  const source=expression.slice(1,lastSlash);const flags=expression.slice(lastSlash+1);
+  if(!/^[dgimsuvy]*$/.test(flags))throw new Error("Flags regex tidak valid.");
+  const pattern=new RegExp(source,flags);const sample=lines.join(String.fromCharCode(10));
+  const scanFlags=pattern.flags.includes("g")?pattern.flags:pattern.flags+"g";
+  const matches=[...sample.matchAll(new RegExp(pattern.source,scanFlags))].map(m=>({match:m[0],index:m.index,groups:m.groups||null}));
   return JSON.stringify({pattern:pattern.toString(),valid:true,testedText:sample,matches,count:matches.length},null,2);
  }
  if(name==="Hash Generator"){
