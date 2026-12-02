@@ -1,4 +1,5 @@
 import "./globals.css";
+import ScrollMotion from "./components/ScrollMotion";
 
 export const metadata = {
   title: "TinoTools — Tools that make work easier",
@@ -6,5 +7,5 @@ export const metadata = {
 };
 
 export default function RootLayout({ children }) {
-  return <html lang="id"><body>{children}</body></html>;
+  return <html lang="id"><body><ScrollMotion>{children}</ScrollMotion></body></html>;
 }
