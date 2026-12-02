@@ -1,5 +1,4 @@
 import "./globals.css";
-import { AuthProvider } from "./providers";
 
 export const metadata = {
   title: "TinoTools — Tools that make work easier",
@@ -7,5 +6,5 @@ export const metadata = {
 };
 
 export default function RootLayout({ children }) {
-  return <html lang="id"><body><AuthProvider>{children}</AuthProvider></body></html>;
+  return <html lang="id"><body>{children}</body></html>;
 }
