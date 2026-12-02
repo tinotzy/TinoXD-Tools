@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { SkeletonCards } from "../components/Skeletons";
 
 export default function DonghuaPage() {
   const [items, setItems] = useState([]);
@@ -42,7 +43,7 @@ export default function DonghuaPage() {
     {!selected ? <>
       <form className="comic-search" onSubmit={(e) => { e.preventDefault(); load(query, 0); }}><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Cari judul donghua..." /><button disabled={loading}>Cari</button></form>
       <div className="comic-section-head"><div><h2>Katalog donghua</h2><p>Judul yang dikategorikan sebagai Chinese Animation.</p></div><span>{total} judul</span></div>
-      {loading && <div className="comic-state">Memuat katalog...</div>}
+      {loading && items.length === 0 && <SkeletonCards count={12} />}
       {error && <div className="comic-error">{error}</div>}
       <div className="manga-grid">{items.map((item) => <button className="manga-card" key={item.id} onClick={() => detail(item)}><div className="manga-cover">{item.poster ? <img src={item.poster} alt={item.title} loading="lazy"/> : <span>中</span>}</div><div className="manga-meta"><strong>{item.title}</strong><small>{item.status} {item.startDate ? "· " + item.startDate.slice(0,4) : ""}</small></div></button>)}</div>
       {!loading && items.length === 0 && !error && <div className="comic-state">Belum ada hasil pada kategori Chinese Animation. Coba judul lain.</div>}
