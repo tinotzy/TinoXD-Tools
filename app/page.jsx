@@ -12,12 +12,11 @@ const tools = [
 ["Percentage Calculator","Calculator","Hitung persentase dan perubahan nilai.","%","soon"],["BMI Calculator","Calculator","Kalkulator indeks massa tubuh.","⚖","soon"],["Age Calculator","Calculator","Hitung usia dari tanggal lahir.","◷","soon"],["Scientific Calculator","Calculator","Kalkulator matematika ilmiah.","∑","soon"],["Unit Converter","Calculator","Konversi satuan panjang, berat, dan lainnya.","⇌","soon"],["Time Converter","Calculator","Konversi zona dan format waktu.","◴","soon"],
 ["IP Lookup","Internet","Lihat informasi alamat IP publik.","⌁","ready"],["DNS Lookup","Internet","Periksa record DNS domain.","⌘","ready"],["HTTP Status Checker","Internet","Cari arti kode status HTTP.","↗","ready"],["User Agent Checker","Internet","Lihat informasi browser dan perangkat.","▤","ready"],["Website Response Checker","Internet","Periksa respons sebuah website.","◎","ready"],
 ["Link Redirect Checker","Internet","Periksa tujuan redirect publik dan riwayat pengalihan link.","↪","ready"],
-["Website to APK","App Builder","Ubah website HTTPS menjadi aplikasi Android APK yang bisa dipasang.","APK","ready"],
 ["HEX / RGB Converter","Color","Konversi warna HEX dan RGB.","◉","soon"],["Gradient Generator","Color","Buat kombinasi gradient CSS.","◒","soon"],["Color Palette","Color","Temukan kombinasi palet warna.","▦","soon"],["Contrast Checker","Color","Periksa kontras warna untuk aksesibilitas.","◐","soon"],
 ["PDF Merger","PDF","Gabungkan beberapa file PDF.","▤","soon"],["PDF Splitter","PDF","Pisahkan halaman dari dokumen PDF.","⫶","soon"],["PDF to Image","PDF","Ubah halaman PDF menjadi gambar.","▧","soon"],["Image to PDF","PDF","Satukan gambar menjadi dokumen PDF.","▣","soon"],["PDF Metadata","PDF","Lihat metadata dokumen PDF.","ⓘ","soon"],
 ["Manga Library","Comic Reader","Cari manga, lihat detail, dan jelajahi chapter MangaDex.","漫","ready"],["Komiku","Comic Reader","Jelajahi manga, manhwa, dan manhua dari Komiku.","冊","ready"],["Comic Reader","Comic Reader","Baca chapter manga dengan reader yang nyaman di HP.","▣","ready"],["Donghua Library","Donghua","Jelajahi katalog animasi Tiongkok.","中","ready"],["Anime Library","Anime","Cari anime dan putar video resmi yang mendukung embed.","ア","ready"]
 ];
-const cats=["All Tools","Text","Developer","Image","PDF","Generator","Calculator","Internet","Color","Comic Reader","Donghua","Anime","App Builder"];
+const cats=["All Tools","Text","Developer","Image","PDF","Generator","Calculator","Internet","Color","Comic Reader","Donghua","Anime"];
 async function runTool(name,value){
  if(name==="Word Counter"){const words=value.trim()?value.trim().split(/\s+/).length:0;return `Words: ${words}\nCharacters: ${value.length}\nCharacters (no spaces): ${value.replace(/\s/g,"").length}\nSentences: ${value.split(/[.!?]+/).filter(x=>x.trim()).length}\nParagraphs: ${value.split(/\n\s*\n/).filter(x=>x.trim()).length}`}
  if(name==="Case Converter")return value.toUpperCase()+"\n\n--- lowercase ---\n"+value.toLowerCase()+"\n\n--- Title Case ---\n"+value.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
@@ -73,7 +72,7 @@ export default function Home(){
  const [query,setQuery]=useState("");const [category,setCategory]=useState("All Tools");const [selected,setSelected]=useState(null);const [input,setInput]=useState("");const [output,setOutput]=useState("");const [error,setError]=useState("");const [busy,setBusy]=useState(false);
  const filtered=useMemo(()=>tools.filter(t=>(category==="All Tools"||t[1]===category)&&(`${t[0]} ${t[1]} ${t[2]}`).toLowerCase().includes(query.toLowerCase())),[category,query]);
  const readyCount=tools.filter(t=>t[4]==="ready").length;
- function openTool(tool){if(tool[0]==="Website to APK"){window.location.href="/website-to-apk";return;}if(tool[0]==="Komiku"){window.location.href="/komiku";return;}if(tool[1]==="Comic Reader"){window.location.href="/comics";return;}if(tool[1]==="Donghua"){window.location.href="/donghua";return;}if(tool[1]==="Anime"){window.location.href="/anime";return;}if(tool[4]!=="ready")return;setSelected(tool);setInput("");setOutput("");setError("");}
+ function openTool(tool){if(tool[0]==="Komiku"){window.location.href="/komiku";return;}if(tool[1]==="Comic Reader"){window.location.href="/comics";return;}if(tool[1]==="Donghua"){window.location.href="/donghua";return;}if(tool[1]==="Anime"){window.location.href="/anime";return;}if(tool[4]!=="ready")return;setSelected(tool);setInput("");setOutput("");setError("");}
  async function execute(){
   if(!selected||busy)return;
   try{
