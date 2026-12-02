@@ -14,13 +14,13 @@ const tools = [
 ];
 const cats=["All Tools","Text","Developer","Image","PDF","Generator","Calculator","Internet","Color","Comic Reader"];
 function runTool(name,value){
- if(name==="Word Counter"){const words=value.trim()?value.trim().split(/\\s+/).length:0;return `Words: ${words}\\nCharacters: ${value.length}\\nCharacters (no spaces): ${value.replace(/\\s/g,"").length}\\nSentences: ${value.split(/[.!?]+/).filter(x=>x.trim()).length}\\nParagraphs: ${value.split(/\\n\\s*\\n/).filter(x=>x.trim()).length}`}
- if(name==="Case Converter")return value.toUpperCase()+"\\n\\n--- lowercase ---\\n"+value.toLowerCase()+"\\n\\n--- Title Case ---\\n"+value.toLowerCase().replace(/\\b\\w/g,c=>c.toUpperCase());
+ if(name==="Word Counter"){const words=value.trim()?value.trim().split(/\s+/).length:0;return `Words: ${words}\nCharacters: ${value.length}\nCharacters (no spaces): ${value.replace(/\s/g,"").length}\nSentences: ${value.split(/[.!?]+/).filter(x=>x.trim()).length}\nParagraphs: ${value.split(/\n\s*\n/).filter(x=>x.trim()).length}`}
+ if(name==="Case Converter")return value.toUpperCase()+"\n\n--- lowercase ---\n"+value.toLowerCase()+"\n\n--- Title Case ---\n"+value.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
  if(name==="Text Reverser")return [...value].reverse().join("");
- if(name==="Remove Duplicate Lines")return [...new Set(value.split(/\\r?\\n/))].join("\\n");
- if(name==="Slug Generator")return value.toLowerCase().trim().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+ if(name==="Remove Duplicate Lines")return [...new Set(value.split(/\r?\n/))].join("\n");
+ if(name==="Slug Generator")return value.toLowerCase().trim().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
  if(name==="Lorem Ipsum")return "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.";
- if(name==="Text Formatter")return value.split(/\\r?\\n/).map(x=>x.trim().replace(/\\s+/g," ")).filter(Boolean).join("\\n");
+ if(name==="Text Formatter")return value.split(/\r?\n/).map(x=>x.trim().replace(/\s+/g," ")).filter(Boolean).join("\n");
  if(name==="JSON Formatter")return JSON.stringify(JSON.parse(value),null,2);
  if(name==="Base64 Encoder / Decoder")return value.startsWith("decode:")?atob(value.slice(7)):btoa(unescape(encodeURIComponent(value)));
  if(name==="URL Encoder / Decoder")return value.startsWith("decode:")?decodeURIComponent(value.slice(7)):encodeURIComponent(value);
