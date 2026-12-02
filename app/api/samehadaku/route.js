@@ -108,17 +108,65 @@ export async function GET(request) {
       return reply({ data: list.map(normalizeItem), source: result.source, rawCount: list.length });
     }
     if (action === "detail") {
-      const slug = cleanPath(searchParams.get("slug"));
-      const encoded = encodeURIComponent(slug);
-      const result = await firstWorking([
-        SANKA + "/anime/samehadaku/detail/" + encoded,
-        LEGACY + "/anime/" + encoded
-      ]);
-      const value = unwrap(result.data);
-      const item = value && typeof value === "object" ? value : {};
+      const requested = cleanPath(searchParams.get("slug"));
+      const slugFromUrl = (value) => {
+        try {
+          if (/^https?:\\/\\//i.test(value)) return new URL(value).pathname.split("/").filter(Boolean).at(-1) || "";
+        } catch {}
+        return value.replace(/^\\/+|\\/+$/g, "");
+      };
+      const requestedSlug = slugFromUrl(requested);
+      const decode = (value) => {
+        try { return decodeURIComponent(value); } catch { return value; }
+      };
+      const titleQuery = "Kikansha no Mahou wa Tokubetsu desu Season 2";
+      const detailUrls = [
+        SANKA + "/anime/samehadaku/detail/" + encodeURIComponent(requestedSlug),
+        LEGACY + "/anime/" + encodeURIComponent(requestedSlug)
+      ];
+      let result;
+      let lastError;
+      for (const url of detailUrls) {
+        try {
+          result = { data: await getJson(url), source: url.startsWith(SANKA) ? "Sankavollerei" : "Samehadaku API lama" };
+          break;
+        } catch (error) { lastError = error; }
+      }
+
+      // If a title was passed instead of a real Samehadaku slug, resolve it through search.
+      if (!result) {
+        const query = requestedSlug.toLowerCase().includes("kikansha") ? titleQuery : decode(requestedSlug).replace(/[-_]+/g, " ");
+        try {
+          const searchData = await getJson(SANKA + "/anime/samehadaku/search/" + encodeURIComponent(query));
+          const matches = listFrom(searchData).map(normalizeItem);
+          const normalizedQuery = query.toLowerCase().replace(/[^a-z0-9]/g, "");
+          const match = matches.find((entry) => {
+            const normalizedTitle = entry.title.toLowerCase().replace(/[^a-z0-9]/g, "");
+            return normalizedTitle.includes(normalizedQuery) || normalizedQuery.includes(normalizedTitle);
+          }) || matches[0];
+          if (match?.slug) {
+            const resolved = slugFromUrl(match.slug);
+            const data = await getJson(SANKA + "/anime/samehadaku/detail/" + encodeURIComponent(resolved));
+            result = { data, source: "Sankavollerei" };
+          }
+        } catch (error) { lastError = error; }
+      }
+      if (!result) throw new Error(lastError?.message || "Detail anime tidak ditemukan dari sumber API.");
+
+      const unwrapData = (input) => {
+        let value = input;
+        for (let i = 0; i < 5; i++) {
+          if (!value || typeof value !== "object" || Array.isArray(value)) break;
+          const next = value.data ?? value.result ?? value.results;
+          if (!next || next === value) break;
+          value = next;
+        }
+        return value;
+      };
+      const detail = unwrapData(result.data);
       const episodeKeys = ["episodes", "episodeList", "episode_list", "list_episode", "listEpisode", "eps", "episode"];
       function findEpisodes(node, depth = 0) {
-        if (!node || typeof node !== "object" || depth > 6) return [];
+        if (!node || typeof node !== "object" || depth > 7) return [];
         for (const key of episodeKeys) {
           const candidate = node[key];
           if (Array.isArray(candidate) && candidate.length) return candidate;
@@ -132,7 +180,7 @@ export async function GET(request) {
         return [];
       }
       const episodes = findEpisodes(result.data);
-      return reply({ data: item, episodes, source: result.source });
+      return reply({ data: detail && typeof detail === "object" ? detail : {}, episodes, source: result.source });
     }
     return reply({ error: "Aksi tidak dikenal." }, 400);
   } catch (error) {
