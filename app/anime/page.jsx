@@ -5,6 +5,7 @@ import { SkeletonCards } from "../components/Skeletons";
 export default function AnimePage() {
   const [items,setItems]=useState([]), [query,setQuery]=useState(""), [selected,setSelected]=useState(null);
   const [loading,setLoading]=useState(false), [error,setError]=useState(""), [offset,setOffset]=useState(0), [total,setTotal]=useState(0);
+  const [videoUrl,setVideoUrl]=useState(""), [customVideo,setCustomVideo]=useState(null), [videoError,setVideoError]=useState("");
   const playerRef=useRef(null);
 
   async function load(term=query,next=0,append=false) {
@@ -24,6 +25,24 @@ export default function AnimePage() {
     } catch(e) { setError(e.message); } finally { setLoading(false); }
   }
   function fullscreen(){ if(playerRef.current?.requestFullscreen) playerRef.current.requestFullscreen(); }
+  function playCustomVideo(event){
+    event.preventDefault(); setVideoError(""); setCustomVideo(null);
+    try {
+      const url = new URL(videoUrl.trim());
+      if (url.protocol !== "https:") throw new Error("Gunakan tautan HTTPS yang aman.");
+      const host = url.hostname.toLowerCase().replace(/^www\\./, "");
+      let video = null;
+      if (host === "youtu.be" || host === "youtube.com" || host.endsWith(".youtube.com") || host === "youtube-nocookie.com") {
+        const id = host === "youtu.be" ? url.pathname.split("/").filter(Boolean)[0] :
+          (url.searchParams.get("v") || url.pathname.match(/\\/(?:embed|shorts)\\/([^/?]+)/)?.[1]);
+        if (!id || !/^[A-Za-z0-9_-]{6,20}$/.test(id)) throw new Error("Link YouTube tidak valid.");
+        video = { type: "youtube", src: "https://www.youtube-nocookie.com/embed/" + id };
+      } else if (/\\.(mp4|webm)$/i.test(url.pathname)) {
+        video = { type: "file", src: url.href };
+      } else throw new Error("Gunakan link YouTube atau file video MP4/WebM langsung.");
+      setCustomVideo(video);
+    } catch (e) { setVideoError(e.message || "Tautan video tidak valid."); }
+  }
   useEffect(()=>{load("",0);},[]);
 
   return <main className="comic-page"><div className="comic-shell">
@@ -48,14 +67,20 @@ export default function AnimePage() {
         <div className="anime-watch-layout">
           <div className="anime-main-player">
             <div className="anime-player" ref={playerRef}>
-              {selected.trailerId?<iframe src={"https://www.youtube-nocookie.com/embed/"+encodeURIComponent(selected.trailerId)+"?rel=0&modestbranding=1"} title={"Video resmi "+selected.title} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"/>:<div className="anime-no-video"><span>▶</span><strong>Belum ada video untuk judul ini</strong><p>Trailer resmi belum disediakan oleh katalog.</p></div>}
+              {customVideo?.type==="youtube"?<iframe src={customVideo.src+"?rel=0&modestbranding=1"} title={"Video "+selected.title} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"/>:customVideo?.type==="file"?<video src={customVideo.src} controls playsInline preload="metadata"/>:selected.trailerId?<iframe src={"https://www.youtube-nocookie.com/embed/"+encodeURIComponent(selected.trailerId)+"?rel=0&modestbranding=1"} title={"Video resmi "+selected.title} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"/>:<div className="anime-no-video"><span>▶</span><strong>Belum ada video untuk judul ini</strong><p>Trailer resmi belum disediakan. Kamu bisa memasukkan tautan video yang legal.</p></div>}
             </div>
             <div className="anime-now-playing"><div><small>SEDANG DIPUTAR</small><strong>{selected.trailerId?"Trailer resmi — "+selected.title:"Video belum tersedia"}</strong></div>{selected.trailerId&&<button type="button" onClick={fullscreen}>⛶ Layar penuh</button>}</div>
-            <p className="anime-player-note">Gunakan kontrol bawaan video untuk play, pause, volume, dan kualitas jika tersedia dari YouTube.</p>
+            <p className="anime-player-note">Gunakan kontrol bawaan video untuk play, pause, volume, dan kualitas jika tersedia dari sumbernya.</p>
+            <form className="anime-video-url-form" onSubmit={playCustomVideo}>
+              <label htmlFor="anime-video-url">Putar dari tautan video</label>
+              <div><input id="anime-video-url" type="url" value={videoUrl} onChange={e=>setVideoUrl(e.target.value)} placeholder="Tempel link YouTube atau MP4/WebM HTTPS..." /><button type="submit">Putar</button></div>
+              {videoError&&<small role="alert">{videoError}</small>}
+              <small>Gunakan tautan video yang kamu miliki atau yang memang diizinkan untuk diputar. Mendukung YouTube dan file MP4/WebM langsung.</small>
+            </form>
           </div>
           <aside className="anime-episode-panel">
             <div className="anime-episode-head"><div><strong>Daftar video</strong><small>Konten yang tersedia</small></div><span>{selected.trailerId?"01":"00"}</span></div>
-            {selected.trailerId?<div className="anime-episode-active"><span className="anime-episode-thumb">▶</span><span><b>Trailer resmi</b><small>{selected.title}</small></span><i>NOW</i></div>:<div className="anime-empty-list">Belum ada video yang bisa diputar langsung.</div>}
+            {customVideo||selected.trailerId?<div className="anime-episode-active"><span className="anime-episode-thumb">▶</span><span><b>{customVideo?"Video pilihan":"Trailer resmi"}</b><small>{selected.title}</small></span><i>NOW</i></div>:<div className="anime-empty-list">Belum ada video yang bisa diputar langsung.</div>}
             <div className="anime-episode-divider"/>
             <strong className="anime-panel-label">Tonton episode lengkap</strong>
             <a className="anime-source-link" href={"https://www.crunchyroll.com/search?q="+encodeURIComponent(selected.title)} target="_blank" rel="noreferrer"><span>Crunchyroll</span><b>↗</b></a>
