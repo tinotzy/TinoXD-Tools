@@ -36,11 +36,15 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: Build Android APK
+        env:
+          SITE_URL: ${{ inputs.site_url }}
+          APP_NAME: ${{ inputs.app_name }}
+          APP_ID: ${{ inputs.app_id }}
         run: |
           gradle --no-daemon --project-dir android-wrapper assembleDebug \
-            -PsiteUrl="${{ inputs.site_url }}" \
-            -PappTitle="${{ inputs.app_name }}" \
-            -PappId="${{ inputs.app_id }}"
+            -PsiteUrl="$SITE_URL" \
+            -PappTitle="$APP_NAME" \
+            -PappId="$APP_ID"
       - uses: actions/upload-artifact@v4
         with:
           name: website-apk-${{ inputs.request_id }}
