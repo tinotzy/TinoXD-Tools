@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 const tools = [
 ["Word Counter","Text","Hitung kata, karakter, kalimat, dan paragraf.","Aa","ready"],["Case Converter","Text","Ubah teks ke uppercase, lowercase, dan title case.","Tt","ready"],["Text Reverser","Text","Balik urutan karakter dalam teks.","↔","ready"],["Remove Duplicate Lines","Text","Hapus baris teks yang berulang.","≡","ready"],["Slug Generator","Text","Ubah judul menjadi URL slug yang rapi.","#","ready"],["Lorem Ipsum","Text","Buat teks placeholder untuk desain.","¶","ready"],["Text Diff","Text","Bandingkan dua teks dan temukan perbedaannya.","⇄","soon"],["Text Formatter","Text","Rapikan spasi dan format teks.","✎","ready"],
-["JSON Formatter","Developer","Format dan validasi JSON dengan cepat.","{}","ready"],["Base64 Encoder / Decoder","Developer","Encode atau decode string Base64.","64","ready"],["URL Encoder / Decoder","Developer","Encode dan decode komponen URL.","↗","ready"],["HTML Formatter","Developer","Rapikan struktur HTML.","<>","soon"],["CSS Formatter","Developer","Rapikan kode CSS.","#","soon"],["JavaScript Formatter","Developer","Rapikan kode JavaScript.","JS","soon"],["JWT Decoder","Developer","Baca payload JSON Web Token.","◈","soon"],["Regex Tester","Developer","Uji pola regular expression.",".*","soon"],["Hash Generator","Developer","Buat hash dari teks.","⌘","soon"],
+["JSON Formatter","Developer","Format dan validasi JSON dengan cepat.","{}","ready"],["Base64 Encoder / Decoder","Developer","Encode atau decode string Base64.","64","ready"],["URL Encoder / Decoder","Developer","Encode dan decode komponen URL.","↗","ready"],["HTML Formatter","Developer","Rapikan struktur HTML.","<>","ready"],["CSS Formatter","Developer","Rapikan kode CSS.","#","ready"],["JavaScript Formatter","Developer","Rapikan kode JavaScript.","JS","ready"],["JWT Decoder","Developer","Baca header dan payload JSON Web Token.","◈","ready"],["Regex Tester","Developer","Uji pola regex terhadap teks dan lihat hasil pencocokan.",".*","ready"],["Hash Generator","Developer","Buat hash SHA dari teks menggunakan Web Crypto.","⌘","ready"],
 ["Image Compressor","Image","Kompres ukuran gambar langsung di browser.","▧","soon"],["Image Resizer","Image","Ubah dimensi gambar dengan mudah.","⤢","soon"],["Image Converter","Image","Konversi format gambar.","◩","soon"],["Image Cropper","Image","Potong gambar sesuai kebutuhan.","▣","soon"],["Image to Base64","Image","Ubah gambar menjadi string Base64.","B","soon"],["Color Picker","Image","Ambil warna dari gambar.","◉","soon"],["QR Scanner","Image","Baca QR code dari gambar.","▦","soon"],
 ["QR Generator","Generator","Buat QR code dari teks atau tautan.","▦","soon"],["Password Generator","Generator","Buat password acak yang kuat.","✳","soon"],["UUID Generator","Generator","Buat identifier UUID unik.","⌗","soon"],["Random Number","Generator","Hasilkan angka acak sesuai rentang.","⚄","soon"],["Barcode Generator","Generator","Buat barcode untuk kebutuhan produk.","▥","soon"],
 ["Percentage Calculator","Calculator","Hitung persentase dan perubahan nilai.","%","soon"],["BMI Calculator","Calculator","Kalkulator indeks massa tubuh.","⚖","soon"],["Age Calculator","Calculator","Hitung usia dari tanggal lahir.","◷","soon"],["Scientific Calculator","Calculator","Kalkulator matematika ilmiah.","∑","soon"],["Unit Converter","Calculator","Konversi satuan panjang, berat, dan lainnya.","⇌","soon"],["Time Converter","Calculator","Konversi zona dan format waktu.","◴","soon"],
@@ -12,7 +12,7 @@ const tools = [
 ["Manga Library","Comic Reader","Cari manga, lihat detail, dan jelajahi chapter MangaDex.","漫","ready"],["Komiku","Comic Reader","Jelajahi manga, manhwa, dan manhua dari Komiku.","冊","ready"],["Comic Reader","Comic Reader","Baca chapter manga dengan reader yang nyaman di HP.","▣","ready"],["Donghua Library","Donghua","Jelajahi katalog animasi Tiongkok.","中","ready"],["Anime Library","Anime","Cari anime dan putar video resmi yang mendukung embed.","ア","ready"]
 ];
 const cats=["All Tools","Text","Developer","Image","PDF","Generator","Calculator","Internet","Color","Comic Reader","Donghua","Anime"];
-function runTool(name,value){
+async function runTool(name,value){
  if(name==="Word Counter"){const words=value.trim()?value.trim().split(/\s+/).length:0;return `Words: ${words}\nCharacters: ${value.length}\nCharacters (no spaces): ${value.replace(/\s/g,"").length}\nSentences: ${value.split(/[.!?]+/).filter(x=>x.trim()).length}\nParagraphs: ${value.split(/\n\s*\n/).filter(x=>x.trim()).length}`}
  if(name==="Case Converter")return value.toUpperCase()+"\n\n--- lowercase ---\n"+value.toLowerCase()+"\n\n--- Title Case ---\n"+value.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
  if(name==="Text Reverser")return [...value].reverse().join("");
@@ -23,6 +23,37 @@ function runTool(name,value){
  if(name==="JSON Formatter")return JSON.stringify(JSON.parse(value),null,2);
  if(name==="Base64 Encoder / Decoder")return value.startsWith("decode:")?atob(value.slice(7)):btoa(unescape(encodeURIComponent(value)));
  if(name==="URL Encoder / Decoder")return value.startsWith("decode:")?decodeURIComponent(value.slice(7)):encodeURIComponent(value);
+ if(name==="HTML Formatter"||name==="CSS Formatter"||name==="JavaScript Formatter"){
+  if(!value.trim())throw new Error("Masukkan kode yang ingin dirapikan.");
+  const prettier=await import("prettier/standalone");
+  const pluginName=name==="HTML Formatter"?"html":name==="CSS Formatter"?"postcss":"babel";
+  const plugin=await import("prettier/plugins/"+pluginName);
+  const parser=name==="HTML Formatter"?"html":name==="CSS Formatter"?"css":"babel";
+  return await prettier.format(value,{parser,plugins:[plugin],tabWidth:2,useTabs:false,semi:true,singleQuote:false});
+ }
+ if(name==="JWT Decoder"){
+  const parts=value.trim().split(".");
+  if(parts.length!==3)throw new Error("JWT harus memiliki tiga bagian: header.payload.signature.");
+  const decodePart=(part)=>{const normalized=part.replace(/-/g,"+").replace(/_/g,"/");const padded=normalized+"=".repeat((4-normalized.length%4)%4);return JSON.parse(decodeURIComponent(Array.from(atob(padded)).map(c=>"%"+c.charCodeAt(0).toString(16).padStart(2,"0")).join("")));};
+  const header=decodePart(parts[0]);const payload=decodePart(parts[1]);
+  const exp=payload.exp?new Date(payload.exp*1000).toISOString():null;
+  return JSON.stringify({header,payload,signature:parts[2],expiration:exp,expired:payload.exp?Date.now()>=payload.exp*1000:null,note:"Signature tidak diverifikasi; ini hanya decoder lokal."},null,2);
+ }
+ if(name==="Regex Tester"){
+  const lines=value.split(/\\r?\\n/);const expression=(lines.shift()||"").trim();
+  if(!expression)throw new Error("Baris pertama harus berisi pola regex, contoh: /\\\\d+/gi. Baris berikutnya adalah teks uji.");
+  const match=expression.match(/^\\/(.*)\\/([dgimsuvy]*)$/s);
+  if(!match)throw new Error("Gunakan format /pola/flags pada baris pertama, contoh: /cat/gi.");
+  const pattern=new RegExp(match[1],match[2]);const sample=lines.join("\\n");const matches=[...sample.matchAll(new RegExp(pattern.source,pattern.flags.includes("g")?pattern.flags:pattern.flags+"g"))].map(m=>({match:m[0],index:m.index,groups:m.groups||null}));
+  return JSON.stringify({pattern:pattern.toString(),valid:true,testedText:sample,matches,count:matches.length},null,2);
+ }
+ if(name==="Hash Generator"){
+  if(!value)throw new Error("Masukkan teks yang ingin dibuat hash.");
+  if(!globalThis.crypto?.subtle)throw new Error("Web Crypto tidak tersedia. Buka situs melalui HTTPS.");
+  const bytes=new TextEncoder().encode(value);const digest=await crypto.subtle.digest("SHA-256",bytes);
+  const hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
+  return JSON.stringify({algorithm:"SHA-256",inputLength:value.length,hash},null,2);
+ }
  if(name==="HTTP Status Checker"){
   const code=Number(value.trim());if(!Number.isInteger(code)||code<100||code>599)throw new Error("Masukkan kode status HTTP antara 100 dan 599.");
   const labels={100:"Continue",101:"Switching Protocols",200:"OK",201:"Created",202:"Accepted",204:"No Content",301:"Moved Permanently",302:"Found",304:"Not Modified",307:"Temporary Redirect",308:"Permanent Redirect",400:"Bad Request",401:"Unauthorized",403:"Forbidden",404:"Not Found",405:"Method Not Allowed",408:"Request Timeout",409:"Conflict",410:"Gone",413:"Content Too Large",414:"URI Too Long",415:"Unsupported Media Type",418:"I'm a teapot",422:"Unprocessable Content",429:"Too Many Requests",451:"Unavailable For Legal Reasons",500:"Internal Server Error",501:"Not Implemented",502:"Bad Gateway",503:"Service Unavailable",504:"Gateway Timeout",505:"HTTP Version Not Supported"};
@@ -55,7 +86,7 @@ export default function Home(){
     if(!response.ok)throw new Error(data.error||"Pemeriksaan gagal.");
     setOutput(JSON.stringify(data,null,2));return;
    }
-   setOutput(runTool(name,input));
+   setOutput(await runTool(name,input));
   }catch(e){setOutput("");setError(e.message||"Terjadi kesalahan. Coba lagi.");}
   finally{setBusy(false);}
  }
@@ -69,6 +100,6 @@ export default function Home(){
   <section className="tx-about" id="tx-about"><div><span className="tx-overline">WHY TINOXD TOOLS</span><h2>Less friction.<br/>More done.</h2></div><p>Dibuat untuk hal-hal kecil yang sering menyita waktu. Tanpa akun, tanpa instalasi, dan tanpa proses yang berbelit.</p></section>
   <footer className="tx-footer"><a className="tx-brand" href="/"><span className="tx-mark">T</span><span>TinoXD <b>Tools</b></span></a><span>© 2026 TinoXD Tools</span><span>Simple utilities for everyday work.</span></footer>
  </div>
- {selected&&<div className="modal-backdrop" onClick={()=>setSelected(null)}><section className="modal" onClick={e=>e.stopPropagation()}><div className="modal-top"><div><div className="tag">{selected[1]} TOOL</div><h2>{selected[0]}</h2></div><button className="close" onClick={()=>setSelected(null)}>×</button></div><textarea className="tool-input" placeholder={selected[0]==="DNS Lookup"?"Masukkan domain, contoh: example.com":selected[0]==="Website Response Checker"?"Masukkan URL lengkap, contoh: https://example.com":selected[0]==="HTTP Status Checker"?"Masukkan kode status, contoh: 404":selected[0]==="User Agent Checker"||selected[0]==="IP Lookup"?"Tidak perlu input. Tekan tombol pemeriksaan.":"Masukkan teks di sini..."} value={input} onChange={e=>setInput(e.target.value)} disabled={busy}/><div className="action-row"><button className="primary-btn" onClick={execute} disabled={busy}>{busy?"Memeriksa...":selected[0]==="IP Lookup"||selected[0]==="User Agent Checker"?"Check now":"Process"}</button><button className="secondary-btn" onClick={()=>{setInput("");setOutput("");setError("");}}>Clear</button>{output&&<button className="secondary-btn" onClick={()=>navigator.clipboard?.writeText(output)}>Copy result</button>}</div>{error&&<p className="notice" style={{color:"#ff8f9a"}}>{error}</p>}{output&&<div className="tool-output">{output}</div>}<p className="notice">{selected[1]==="Internet"?"Hasil pemeriksaan diambil saat tombol dijalankan.":"Proses dilakukan langsung di browser kamu."}</p></section></div>}
+ {selected&&<div className="modal-backdrop" onClick={()=>setSelected(null)}><section className="modal" onClick={e=>e.stopPropagation()}><div className="modal-top"><div><div className="tag">{selected[1]} TOOL</div><h2>{selected[0]}</h2></div><button className="close" onClick={()=>setSelected(null)}>×</button></div><textarea className="tool-input" placeholder={selected[0]==="DNS Lookup"?"Masukkan domain, contoh: example.com":selected[0]==="Website Response Checker"?"Masukkan URL lengkap, contoh: https://example.com":selected[0]==="HTTP Status Checker"?"Masukkan kode status, contoh: 404":selected[0]==="User Agent Checker"||selected[0]==="IP Lookup"?"Tidak perlu input. Tekan tombol pemeriksaan.":selected[0]==="HTML Formatter"?"Tempel kode HTML di sini...":selected[0]==="CSS Formatter"?"Tempel kode CSS di sini...":selected[0]==="JavaScript Formatter"?"Tempel kode JavaScript di sini...":selected[0]==="JWT Decoder"?"Tempel token JWT lengkap di sini...":selected[0]==="Regex Tester"?"Baris 1: /pola/flags, contoh /\\\\d+/g\\nBaris berikutnya: teks yang ingin diuji.":selected[0]==="Hash Generator"?"Masukkan teks yang ingin dibuat hash SHA-256...":"Masukkan teks di sini..."} value={input} onChange={e=>setInput(e.target.value)} disabled={busy}/><div className="action-row"><button className="primary-btn" onClick={execute} disabled={busy}>{busy?"Memeriksa...":selected[0]==="IP Lookup"||selected[0]==="User Agent Checker"?"Check now":"Process"}</button><button className="secondary-btn" onClick={()=>{setInput("");setOutput("");setError("");}}>Clear</button>{output&&<button className="secondary-btn" onClick={()=>navigator.clipboard?.writeText(output)}>Copy result</button>}</div>{error&&<p className="notice" style={{color:"#ff8f9a"}}>{error}</p>}{output&&<div className="tool-output">{output}</div>}<p className="notice">{selected[1]==="Internet"?"Hasil pemeriksaan diambil saat tombol dijalankan.":"Proses dilakukan langsung di browser kamu."}</p></section></div>}
  </main>;
 }
