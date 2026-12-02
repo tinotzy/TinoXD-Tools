@@ -111,9 +111,9 @@ export async function GET(request) {
       const requested = cleanPath(searchParams.get("slug"));
       const slugFromUrl = (value) => {
         try {
-          if (/^https?:\\/\\//i.test(value)) return new URL(value).pathname.split("/").filter(Boolean).at(-1) || "";
+          if (value.startsWith("http://") || value.startsWith("https://")) return new URL(value).pathname.split("/").filter(Boolean).at(-1) || "";
         } catch {}
-        return value.replace(/^\\/+|\\/+$/g, "");
+        return value.split("/").filter(Boolean).join("/");
       };
       const requestedSlug = slugFromUrl(requested);
       const decode = (value) => {
