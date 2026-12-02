@@ -1,25 +1,76 @@
 import { lookup } from "node:dns/promises";
 import net from "node:net";
+import http from "node:http";
+import https from "node:https";
 
 const headers = { "Cache-Control": "no-store" };
 const reply = (data, status = 200) => Response.json(data, { status, headers });
 const privateIPv4 = (ip) => {
   const p = ip.split(".").map(Number);
-  return p.length !== 4 || p[0] === 10 || p[0] === 127 || p[0] === 0 ||
-    (p[0] === 169 && p[1] === 254) || (p[0] === 172 && p[1] >= 16 && p[1] <= 31) ||
-    (p[0] === 192 && p[1] === 168) || p[0] >= 224;
+  if (p.length !== 4) return true;
+  return p[0] === 0 || p[0] === 10 || p[0] === 127 || p[0] >= 224 ||
+    (p[0] === 100 && p[1] >= 64 && p[1] <= 127) ||
+    (p[0] === 169 && p[1] === 254) ||
+    (p[0] === 172 && p[1] >= 16 && p[1] <= 31) ||
+    (p[0] === 192 && p[1] === 0 && p[2] === 0) ||
+    (p[0] === 192 && p[1] === 168) ||
+    (p[0] === 198 && (p[1] === 18 || p[1] === 19));
 };
 const privateIPv6 = (ip) => {
   const value = ip.toLowerCase();
-  return value === "::1" || value === "::" || value.startsWith("fe80:") ||
-    value.startsWith("fc") || value.startsWith("fd") || value.startsWith("::ffff:127.") ||
-    value.startsWith("::ffff:10.") || value.startsWith("::ffff:192.168.");
+  if (value.startsWith("::ffff:") || value === "::" || value === "::1" ||
+      value.startsWith("fc") || value.startsWith("fd") ||
+      value.startsWith("fe8") || value.startsWith("fe9") ||
+      value.startsWith("fea") || value.startsWith("feb") ||
+      value.startsWith("ff") || value.startsWith("2001:db8:") ||
+      value.startsWith("2001:0:") || value.startsWith("2002:")) return true;
+  return !(value.startsWith("2") || value.startsWith("3"));
 };
 function validPublicAddress(address) {
   const version = net.isIP(address);
   if (version === 4) return !privateIPv4(address);
   if (version === 6) return !privateIPv6(address);
   return false;
+}
+async function resolvePublicHost(host) {
+  const normalized = host.replace(/^\\[|\\]$/g, "");
+  if (net.isIP(normalized)) {
+    if (!validPublicAddress(normalized)) throw new Error("Alamat IP privat atau khusus tidak diizinkan.");
+    return [{ address: normalized, family: net.isIP(normalized) }];
+  }
+  if (normalized === "localhost" || normalized.endsWith(".localhost") ||
+      normalized.endsWith(".local") || normalized.endsWith(".internal")) {
+    throw new Error("Alamat lokal atau jaringan privat tidak diizinkan.");
+  }
+  let addresses;
+  try { addresses = await lookup(normalized, { all: true, verbatim: true }); }
+  catch { throw new Error("Domain tidak dapat ditemukan melalui DNS."); }
+  if (!addresses.length || addresses.some((item) => !validPublicAddress(item.address))) {
+    throw new Error("Domain mengarah ke alamat privat atau tidak diizinkan.");
+  }
+  return addresses;
+}
+function pinnedHeadRequest(url, address) {
+  return new Promise((resolve, reject) => {
+    const transport = url.protocol === "https:" ? https : http;
+    const hostname = url.hostname.replace(/^\\[|\\]$/g, "");
+    const req = transport.request({
+      protocol: url.protocol, hostname,
+      port: url.port || (url.protocol === "https:" ? 443 : 80),
+      path: url.pathname + url.search, method: "HEAD",
+      headers: { "User-Agent": "TinoXD-Tools Website Checker/1.0" },
+      lookup: (_host, _options, callback) => callback(null, address.address, address.family),
+      servername: net.isIP(hostname) ? undefined : hostname,
+      timeout: 12000
+    }, (res) => {
+      const result = { status: res.statusCode || 0, statusText: res.statusMessage || "No status text",
+        contentType: res.headers["content-type"] || null, server: res.headers.server || null };
+      res.destroy(); resolve(result);
+    });
+    req.on("timeout", () => req.destroy(new Error("Waktu koneksi habis.")));
+    req.on("error", reject);
+    req.end();
+  });
 }
 async function ipLookup() {
   const response = await fetch("https://ipwho.is/", { signal: AbortSignal.timeout(10000), cache: "no-store" });
@@ -63,39 +114,22 @@ async function websiteCheck(rawUrl) {
   try { url = new URL(rawUrl); } catch { throw new Error("Masukkan URL lengkap, misalnya https://example.com."); }
   if (!["http:", "https:"].includes(url.protocol)) throw new Error("Hanya URL HTTP atau HTTPS yang didukung.");
   if (url.username || url.password) throw new Error("URL dengan kredensial tidak diizinkan.");
-  const host = url.hostname.toLowerCase();
-  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal")) {
-    throw new Error("Alamat lokal atau jaringan privat tidak diizinkan.");
+  if (url.port && !((url.protocol === "http:" && url.port === "80") || (url.protocol === "https:" && url.port === "443"))) {
+    throw new Error("Port khusus tidak diizinkan demi keamanan.");
   }
-  if (net.isIP(host)) {
-    if (!validPublicAddress(host)) throw new Error("Alamat IP privat tidak diizinkan.");
-  } else {
-    let addresses;
-    try { addresses = await lookup(host, { all: true, verbatim: true }); }
-    catch { throw new Error("Domain tidak dapat ditemukan melalui DNS."); }
-    if (!addresses.length || addresses.some((item) => !validPublicAddress(item.address))) {
-      throw new Error("Domain mengarah ke alamat privat atau tidak diizinkan.");
-    }
-  }
+  const addresses = await resolvePublicHost(url.hostname);
   const started = Date.now();
-  let response;
   try {
-    response = await fetch(url, {
-      method: "HEAD", redirect: "manual", signal: AbortSignal.timeout(12000),
-      headers: { "User-Agent": "TinoXD-Tools Website Checker/1.0" }, cache: "no-store"
-    });
+    const result = await pinnedHeadRequest(url, addresses[0]);
+    const status = result.status;
+    return { url: url.toString(), reachable: status > 0 && status < 500,
+      status, statusText: result.statusText, responseTimeMs: Date.now() - started,
+      contentType: result.contentType, server: result.server, checkedAt: new Date().toISOString(),
+      note: status >= 300 && status < 400 ? "Website mengarahkan ke alamat lain; redirect tidak diikuti." : undefined };
   } catch (error) {
-    return { url: url.toString(), reachable: false, responseTimeMs: Date.now() - started, error: error.name === "TimeoutError" ? "Waktu koneksi habis." : "Tidak dapat terhubung ke website." };
+    return { url: url.toString(), reachable: false, responseTimeMs: Date.now() - started,
+      error: error.message === "Waktu koneksi habis." ? error.message : "Tidak dapat terhubung ke website." };
   }
-  const elapsed = Date.now() - started;
-  const status = response.status;
-  return {
-    url: url.toString(), reachable: status > 0 && status < 500,
-    status, statusText: response.statusText || "No status text",
-    responseTimeMs: elapsed, contentType: response.headers.get("content-type"),
-    server: response.headers.get("server"), checkedAt: new Date().toISOString(),
-    note: status >= 300 && status < 400 ? "Website mengarahkan ke alamat lain; redirect tidak diikuti." : undefined
-  };
 }
 export async function GET(request) {
   const params = new URL(request.url).searchParams;
