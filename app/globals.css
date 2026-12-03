@@ -739,3 +739,20 @@ body{background:#0e0f15!important;color:#f0eff6;font-family:Inter,ui-sans-serif,
 .anime-genres span{font-size:10px;color:#d8c7ff;border:1px solid var(--line);background:#151321;border-radius:30px;padding:5px 11px}
 .anime-now-playing .primary-btn{text-decoration:none;white-space:nowrap}
 
+
+/* ── UI/UX Pro Max rules (ui-ux-pro-max-skill) ─────────────────────────── */
+/* P1 Accessibility: visible keyboard focus on every operable control. */
+:focus-visible{outline:2px solid #b18aff;outline-offset:2px}
+:focus:not(:focus-visible){outline:none}
+/* P6 Typography: content text never below 12px (12px minimum body rule). */
+.tag,.footer,.notice,.count,.tool-card p,.manga-meta small,.chapter-list small,.recent-row small,.history-item small,.reader-top small,.comic-footer,.comic-section-head p,.comic-section-head>span,.detail-actions label,.anime-player-note,.anime-panel-note,.anime-now-playing small{font-size:12px}
+/* P2 Touch & Interaction: WCAG target size on touch devices. */
+@media (pointer:coarse){
+  .chip,.tx-categories button,.comic-tabs button,.anime-server-tabs button,.close,.refresh-chapters,.reader-bookmark,.primary-btn,.secondary-btn,.comic-search button,.anime-now-playing button{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+  .close{min-width:44px}
+}
+/* P7 Animation: respect the user's reduced-motion preference. */
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+}
