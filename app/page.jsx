@@ -4,6 +4,7 @@ import * as prettier from "prettier/standalone";
 import * as htmlPlugin from "prettier/plugins/html";
 import * as postcssPlugin from "prettier/plugins/postcss";
 import * as babelPlugin from "prettier/plugins/babel";
+import { trackUse } from "./lib/stats";
 const tools = [
 ["Word Counter","Text","Hitung kata, karakter, kalimat, dan paragraf.","Aa","ready"],["Case Converter","Text","Ubah teks ke uppercase, lowercase, dan title case.","Tt","ready"],["Text Reverser","Text","Balik urutan karakter dalam teks.","↔","ready"],["Remove Duplicate Lines","Text","Hapus baris teks yang berulang.","≡","ready"],["Slug Generator","Text","Ubah judul menjadi URL slug yang rapi.","#","ready"],["Lorem Ipsum","Text","Buat teks placeholder untuk desain.","¶","ready"],["Text Diff","Text","Bandingkan dua teks dan temukan perbedaannya.","⇄","soon"],["Text Formatter","Text","Rapikan spasi dan format teks.","Tf","ready"],
 ["JSON Formatter","Developer","Format dan validasi JSON dengan cepat.","{}","ready"],["Base64 Encoder / Decoder","Developer","Encode atau decode string Base64.","64","ready"],["URL Encoder / Decoder","Developer","Encode dan decode komponen URL.","↗","ready"],["HTML Formatter","Developer","Rapikan struktur HTML.","<>","ready"],["CSS Formatter","Developer","Rapikan kode CSS.","#","ready"],["JavaScript Formatter","Developer","Rapikan kode JavaScript.","JS","ready"],["JWT Decoder","Developer","Baca header dan payload JSON Web Token.","◈","ready"],["Regex Tester","Developer","Uji pola regex terhadap teks dan lihat hasil pencocokan.",".*","ready"],["Hash Generator","Developer","Buat hash SHA dari teks menggunakan Web Crypto.","⌘","ready"],
@@ -80,7 +81,7 @@ export default function Home(){
    const name=selected[0];
    if(name==="User Agent Checker"){
     const info={userAgent:navigator.userAgent,platform:navigator.platform||"Tidak terdeteksi",language:navigator.language,languages:navigator.languages,online:navigator.onLine,cookiesEnabled:navigator.cookieEnabled,screen:{width:screen.width,height:screen.height,pixelRatio:devicePixelRatio},viewport:{width:innerWidth,height:innerHeight}};
-    setOutput(JSON.stringify(info,null,2));return;
+    setOutput(JSON.stringify(info,null,2));trackUse(name);return;
    }
    if(name==="IP Lookup"||name==="DNS Lookup"||name==="Website Response Checker"||name==="Link Redirect Checker"){
     const action=name==="IP Lookup"?"ip":name==="DNS Lookup"?"dns":name==="Link Redirect Checker"?"redirect":"website";
@@ -91,14 +92,14 @@ export default function Home(){
     const response=await fetch(endpoint+"?"+params.toString());
     const data=await response.json();
     if(!response.ok)throw new Error(data.error||"Pemeriksaan gagal.");
-    setOutput(JSON.stringify(data,null,2));return;
+    setOutput(JSON.stringify(data,null,2));trackUse(name);return;
    }
-   setOutput(await runTool(name,input));
+   setOutput(await runTool(name,input));trackUse(name);
   }catch(e){setOutput("");setError(e.message||"Terjadi kesalahan. Coba lagi.");}
   finally{setBusy(false);}
  }
  return <main className="tx-home"><div className="tx-wrap">
-  <header className="tx-header"><a className="tx-brand" href="/"><span className="tx-mark">T</span><span>TinoXD <b>Tools</b></span></a><nav><a href="#tx-tools">Explore tools</a><a href="#tx-about">About</a><span className="tx-online"><i/> All services online</span></nav></header>
+  <header className="tx-header"><a className="tx-brand" href="/"><span className="tx-mark">T</span><span>TinoXD <b>Tools</b></span></a><nav><a href="#tx-tools">Explore tools</a><a href="/dashboard">Dashboard</a><a href="#tx-about">About</a><span className="tx-online"><i/> All services online</span></nav></header>
   <section className="tx-hero"><div className="tx-hero-copy"><span className="tx-overline">A BETTER WAY TO GET THINGS DONE</span><h1>Everyday tools,<br/><span>made simple.</span></h1><p>Kumpulan alat digital praktis untuk membantu pekerjaan sehari-hari. Gratis, ringan, dan bisa langsung digunakan dari browser.</p><a href="#tx-tools" className="tx-cta">Jelajahi tools <span>↗</span></a></div><aside className="tx-hero-aside"><span className="tx-aside-label">THE COLLECTION</span><strong>{String(tools.length).padStart(2,"0")}</strong><p>TOOLS & UTILITIES</p><div className="tx-aside-line"/><div><b>{readyCount}</b><span> siap digunakan sekarang</span></div></aside></section>
   <section className="tx-directory" id="tx-tools"><div className="tx-section-title"><div><span className="tx-overline">DISCOVER</span><h2>Tool directory</h2><p>Pilih alat yang kamu butuhkan.</p></div><span className="tx-result">{filtered.length} tools</span></div>
    <div className="tx-browser"><label className="tx-search"><span aria-hidden="true">⌕</span><input aria-label="Cari tools" placeholder="Cari tools..." value={query} onChange={e=>setQuery(e.target.value)}/>{query&&<button aria-label="Hapus pencarian" onClick={()=>setQuery("")}>×</button>}</label><div className="tx-categories">{cats.map(c=><button key={c} className={category===c?"selected":""} onClick={()=>setCategory(c)}>{c}</button>)}</div></div>
