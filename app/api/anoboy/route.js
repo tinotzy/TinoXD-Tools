@@ -365,6 +365,23 @@ export async function GET(request) {
           });
           return out;
         })(),
+        imgAnchorSample: (() => {
+          let found = null;
+          $(".home_index a[href]").each((_, el) => {
+            if (found) return false;
+            const href = absolute($(el).attr("href"));
+            if (!href.includes("/2026/12/")) return;
+            found = {
+              href,
+              titleAttr: $(el).attr("title") || null,
+              text: clean($(el).text()) || null,
+              img: $(el).find("img").first().attr("src") || null,
+              imgCount: $(el).find("img").length,
+              parent: $(el).parent().attr("class") || "",
+            };
+          });
+          return found;
+        })(),
         containers,
         counts: {
           home_index: $(".home_index").length,
