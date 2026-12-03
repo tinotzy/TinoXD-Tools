@@ -332,7 +332,9 @@ export async function GET(request) {
         "wp-content/uploads": raw.indexOf("wp-content/uploads"),
       };
       const snippetAt = raw.indexOf("home_index");
-      const snippet = snippetAt >= 0 ? raw.slice(snippetAt - 100, snippetAt + 400).replace(/\s+/g, " ") : "";
+      const snippet = snippetAt >= 0 ? raw.slice(snippetAt - 100, snippetAt + 400).replace(/\s+/g, " ").replace(/[<>"'&]/g, "·") : "";
+      const jamupAt = raw.indexOf('class="jamup');
+      const snippet2 = jamupAt >= 0 ? raw.slice(jamupAt - 200, jamupAt + 500).replace(/\s+/g, " ").replace(/[<>"'&]/g, "·") : "";
       const $ = cheerio.load(raw);
       const containers = {};
       $("a[href]").each((_, el) => {
@@ -351,6 +353,7 @@ export async function GET(request) {
         len,
         probes,
         snippet,
+        snippet2,
         containers,
         counts: {
           home_index: $(".home_index").length,
