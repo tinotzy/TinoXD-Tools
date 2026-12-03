@@ -317,25 +317,24 @@ export async function GET(request) {
       });
     }
     if (action === "debug") {
-      // TEMPORARY diagnostic: inspect one known episode-card anchor.
+      // TEMPORARY diagnostic: count anchors under home_index and return one card.
       const raw = await html("/");
       const $ = cheerio.load(raw);
-      const findCard = (prefix) => {
-        let found = null;
-        $(".home_index a[href]").each((_, el) => {
-          if (found) return false;
-          const href = absolute($(el).attr("href"));
-          if (!href.includes(prefix)) return;
-          found = {
-            href,
-            title: $(el).attr("title") || null,
-            text: clean($(el).text()) || null,
-            img: $(el).find("img").first().attr("src") || null,
-          };
-        });
-        return found;
-      };
-      return json({ card: findCard("/2026/12/") });
+      const anchors = $(".home_index a[href]");
+      const count = anchors.length;
+      let card = null;
+      anchors.each((_, el) => {
+        if (card) return false;
+        const href = absolute($(el).attr("href"));
+        if (!href.includes("/2026/12/")) return;
+        card = {
+          href,
+          title: $(el).attr("title") || null,
+          text: clean($(el).text()) || null,
+          img: $(el).find("img").first().attr("src") || null,
+        };
+      });
+      return json({ count, card });
     }
     if (action === "home") {
       const rawPage = Number(params.get("page") || 1);
