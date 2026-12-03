@@ -28,7 +28,7 @@ export async function GET(request) {
   try {
     if (action === "episodes") {
       const id = searchParams.get("id");
-      if (!id || !/^\\d+$/.test(id)) return json({ error: "ID donghua tidak valid." }, 400);
+      if (!id || !/^\d+$/.test(id)) return json({ error: "ID donghua tidak valid." }, 400);
       const params = new URLSearchParams({ "page[limit]": "20", sort: "number" });
       const response = await fetch(API + "/anime/" + id + "/episodes?" + params.toString(), { headers, next: { revalidate: 180 } });
       if (!response.ok) return json({ error: "Daftar episode donghua tidak tersedia." }, response.status);
