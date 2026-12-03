@@ -114,7 +114,12 @@ export async function home(page = 1) {
   //    the UI still shows titles even when the card markup changes.
   if (!results.length) $("a[href]").each((_, el) => pushCard(el));
 
-  return { page, results, marker: results.length ? "tier1" : "probe-TIER3-v1" };
+  // The homepage DOM puts the ongoing-schedule table (text-only links) before
+  // the latest-episode cards. Surface cards with posters first so the UI grid
+  // shows actual episodes instead of placeholder-less schedule rows.
+  results.sort((a, b) => (b.image ? 1 : 0) - (a.image ? 1 : 0));
+
+  return { page, results };
 }
 
 export async function search(query, page = 1) {
