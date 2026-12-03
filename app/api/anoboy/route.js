@@ -317,9 +317,23 @@ export async function GET(request) {
       });
     }
     if (action === "debug") {
-      // TEMPORARY diagnostic: reveal which containers hold episode links.
-      const markup = await html("/");
-      const $ = cheerio.load(markup);
+      // TEMPORARY diagnostic: reveal which containers hold episode links and
+      // probe the upstream page structure step by step.
+      const raw = await html("/");
+      const len = raw.length;
+      const probes = {
+        home_index: raw.indexOf("home_index"),
+        "jamup\":": raw.indexOf('jamup"'),
+        "class=\"jamup": raw.indexOf('class="jamup'),
+        "jamup '": raw.indexOf("jamup '"),
+        "episode-1\":": raw.indexOf("-episode-1/"),
+        "upload/": raw.indexOf("img/upload"),
+        "blogger poster": raw.indexOf("blogger.googleusercontent.com"),
+        "wp-content/uploads": raw.indexOf("wp-content/uploads"),
+      };
+      const snippetAt = raw.indexOf("home_index");
+      const snippet = snippetAt >= 0 ? raw.slice(snippetAt - 100, snippetAt + 400).replace(/\s+/g, " ") : "";
+      const $ = cheerio.load(raw);
       const containers = {};
       $("a[href]").each((_, el) => {
         const href = absolute($(el).attr("href"));
@@ -334,6 +348,9 @@ export async function GET(request) {
         containers[key] = (containers[key] || 0) + 1;
       });
       return json({
+        len,
+        probes,
+        snippet,
         containers,
         counts: {
           home_index: $(".home_index").length,
