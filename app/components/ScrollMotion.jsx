@@ -5,9 +5,10 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 const introSelectors = [
-  ".tx-header",
-  ".tx-hero-copy > *",
-  ".tx-hero-aside",
+  ".tx-topbar",
+  ".tx-utility",
+  ".tx-modebar",
+  ".tx-cats",
   ".comic-nav",
   ".comic-hero > *",
   ".comic-tabs",
@@ -19,10 +20,9 @@ const introSelectors = [
 ];
 
 const revealSelectors = [
-  ".tx-section-title",
-  ".tx-browser",
-  ".tx-tool",
-  ".tx-about > *",
+  ".tx-card",
+  ".tx-soon",
+  ".tx-footer",
   ".comic-section-head",
   ".comic-error",
   ".comic-state",
@@ -38,8 +38,6 @@ const revealSelectors = [
   ".donghua-more",
   ".comic-footer",
   ".donghua-stats > span",
-  ".feature-band",
-  ".tool-card",
 ];
 
 export default function ScrollMotion({ children }) {
@@ -125,29 +123,10 @@ export default function ScrollMotion({ children }) {
 
     observer.observe(root, { childList: true, subtree: true });
 
-    const parallaxTarget = root.querySelector(".tx-hero-aside strong");
-    const hero = root.querySelector(".tx-hero");
-    let parallax;
-
-    if (parallaxTarget && hero) {
-      parallax = gsap.to(parallaxTarget, {
-        y: -18,
-        ease: "none",
-        scrollTrigger: {
-          trigger: hero,
-          start: "top top",
-          end: "bottom top",
-          scrub: 0.7,
-        },
-      });
-    }
-
     return () => {
       disposed = true;
       cancelAnimationFrame(frame);
       observer.disconnect();
-      parallax?.scrollTrigger?.kill();
-      parallax?.kill();
       ScrollTrigger.getAll().forEach((trigger) => {
         if (root.contains(trigger.trigger)) trigger.kill();
       });
