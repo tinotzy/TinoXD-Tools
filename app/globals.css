@@ -16,12 +16,6 @@
 .donghua-tab{display:inline-flex;align-items:center;text-decoration:none;background:transparent;border:1px solid transparent;border-radius:30px;color:#aaa3b8;padding:9px 15px;font-size:12px}
 .donghua-tab.active,.donghua-tab:hover{background:#9b70ff1c;border-color:#9b70ff55;color:#d8c7ff}
 .anime-watch{margin-top:28px;padding:22px;border:1px solid var(--line);border-radius:18px;background:#12101c}
-.anime-watch h2{font-size:20px;margin:8px 0 16px}
-.anime-player{position:relative;width:100%;aspect-ratio:16/9;background:#05040a;border-radius:13px;overflow:hidden}
-.anime-player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-.anime-provider-links{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
-.anime-provider-links a{font-size:12px;color:#d8c7ff;text-decoration:none;border:1px solid #9b70ff55;background:#8d5cff18;border-radius:10px;padding:10px 13px}
-.anime-provider-links a:hover{background:#8d5cff35}
 
 
 /* Anime streaming-style player */
@@ -729,3 +723,15 @@ body{background:#0e0f15!important;color:#f0eff6;font-family:Inter,ui-sans-serif,
 .anime-video-url-form small[role=alert]{color:#e5a1a1}
 .anime-player video{display:block;width:100%;height:100%;max-height: min(65vw,560px);background:#08080c;object-fit:contain}
 @media(max-width:520px){.anime-video-url-form>div{flex-direction:column}.anime-video-url-form button{min-height:40px}}
+
+/* anoBoy page */
+.anime-pager{display:flex;align-items:center;gap:10px}
+.anime-pager button{width:34px;height:34px;border:1px solid var(--line);background:#151321;color:#d8c7ff;border-radius:10px}
+.anime-pager button:disabled{opacity:.35;cursor:not-allowed}
+.anime-pager span{font-size:12px;color:var(--muted);min-width:20px;text-align:center}
+.anime-meta{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 10px}
+.anime-meta span{font-size:10px;color:#c9b5ff;border:1px solid #9b70ff55;background:#8d5cff14;border-radius:30px;padding:5px 10px}
+.anime-genres{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px}
+.anime-genres span{font-size:10px;color:#d8c7ff;border:1px solid var(--line);background:#151321;border-radius:30px;padding:5px 11px}
+.anime-now-playing .primary-btn{text-decoration:none;white-space:nowrap}
+
