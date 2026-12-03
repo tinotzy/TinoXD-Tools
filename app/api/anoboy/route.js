@@ -357,8 +357,11 @@ export async function GET(request) {
         sampleTitles: (() => {
           const out = [];
           $(".home_index a[href]").each((i, el) => {
-            if (i >= 3) return false;
+            const href = absolute($(el).attr("href"));
+            if (!isEpisodeLink(href)) return;
+            if (out.length >= 3) return false;
             out.push({
+              href,
               titleAttr: $(el).attr("title") || null,
               text: clean($(el).text()) || null,
               img: $(el).find("img").first().attr("src") || null,
