@@ -78,10 +78,10 @@ async function html(path) {
   const url = path.startsWith("http") ? path : BASE + path;
   const errors = [];
 
-  // Hop 1: domain utama dengan header browser lengkap.
+  // Hop 1: domain utama dengan header browser lengkap (403 merespons instan).
   // (anichin.care sengaja TIDAK dipakai — itu landing page redirect, bukan mirror.)
   try {
-    const response = await fetch(url, { headers, signal: AbortSignal.timeout(8000), cache: "no-store" });
+    const response = await fetch(url, { headers, signal: AbortSignal.timeout(6000), cache: "no-store" });
     if (response.ok) {
       const text = await response.text();
       if (/Just a moment|Attention Required|cf-browser-verification|enable javascript/i.test(text)) {
@@ -101,12 +101,17 @@ async function html(path) {
     errors.push("direct: " + (e.name === "TimeoutError" ? "timeout" : e.message));
   }
 
-  // Hop 2+: proxy publik (mengambil URL anichin.moe asli).
-  for (const proxy of PROXIES) {
+  // Hop 2+: scraping API ber-key (jika diset) → proxy gratis.
+  // Scrape.do butuh waktu 10–35 dtk untuk melewati Cloudflare — beri napas 40 dtk.
+  // Jika key terpasang, proxy gratis dilewati: terbukti tidak andal untuk Anichin
+  // (diredirect ke beranda / ditantang), hanya membuang waktu sampai maxDuration.
+  const keyed = keyProxies();
+  const chain = keyed.length ? keyed : FREE_PROXIES;
+  for (const proxy of chain) {
     try {
       const response = await fetch(proxy.wrap(url), {
         headers: { "User-Agent": headers["User-Agent"], Accept: headers.Accept },
-        signal: AbortSignal.timeout(25000),
+        signal: AbortSignal.timeout(keyed.length ? 40000 : 20000),
         cache: "no-store",
       });
       if (!response.ok) {
@@ -127,7 +132,7 @@ async function html(path) {
     }
   }
 
-  throw new Error("Anichin tidak dapat dijangkau (" + errors.join("; ") + ").");
+  throw new Error("Anichin tidak dapat dijangkau (" + errors.join("; ") + ")." + (keyed.length ? "" : " [key proxy belum terpasang]"));
 }
 
 // Rantai fetch gambar: langsung → proxy (anichin.care tidak dipakai — landing page).
@@ -137,7 +142,7 @@ async function fetchImage(target) {
     const r = await fetch(target.toString(), { headers: imgHeaders, signal: AbortSignal.timeout(10000), cache: "force-cache" });
     if (r.ok) return r;
   } catch { /* lanjut ke proxy */ }
-  for (const proxy of PROXIES) {
+  for (const proxy of [...FREE_PROXIES, ...keyProxies()]) { // gambar: gratis dulu, hemat kredit
     try {
       const r = await fetch(proxy.wrap(target.toString()), { headers: imgHeaders, signal: AbortSignal.timeout(25000), cache: "force-cache" });
       if (r.ok) return r;
@@ -214,7 +219,7 @@ export async function GET(request) {
 
     if (action === "home") {
       const pageHtml = await html("/");
-      return json({ ok: true, schedule: parseSchedule(pageHtml), latest: parseCards(pageHtml).slice(0, 18), source: BASE, via: lastVia });
+      return json({ ok: true, schedule: parseSchedule(pageHtml), latest: parseCards(pageHtml).filter((c) => c.poster).slice(0, 18), source: BASE, via: lastVia, keyProxy: keyProxies().length > 0 });
     }
 
     if (action === "list") {
@@ -256,7 +261,7 @@ export async function GET(request) {
         data: items,
         page,
         hasMore: hasNextPage(pageHtml),
-        via: lastVia,
+        via: lastVia, keyProxy: keyProxies().length > 0,
         ...(skipped ? { skippedNote: `${skipped} judul dilewati karena negara produksinya tidak terverifikasi sebagai Tiongkok.` } : {}),
       });
     }
@@ -270,7 +275,7 @@ export async function GET(request) {
       return json({
         ok: true,
         data: verified.kept,
-        via: lastVia,
+        via: lastVia, keyProxy: keyProxies().length > 0,
         ...(verified.skipped ? { skippedNote: `${verified.skipped} hasil disembunyikan karena bukan animasi Tiongkok terverifikasi.` } : {}),
       });
     }
@@ -287,13 +292,13 @@ export async function GET(request) {
             ? `Judul ini tercatat sebagai produksi ${result.country}, bukan Tiongkok — tidak ditampilkan di katalog donghua.`
             : "Negara produksi judul ini tidak terverifikasi, jadi tidak ditampilkan di katalog donghua.",
         });
-      return json({ ok: true, data: result.data, via: lastVia }, 200, CACHE_LONG);
+      return json({ ok: true, data: result.data, via: lastVia, keyProxy: keyProxies().length > 0 }, 200, CACHE_LONG);
     }
 
     if (action === "episode") {
       const slug = (params.get("slug") || "").replace(/^\/+|\/+$/g, "");
       if (!SLUG_RE.test(slug) || !/-episode-/i.test(slug)) return json({ error: "Slug episode tidak valid." }, 400);
-      return json({ ok: true, data: parseEpisodeHtml(await html("/" + slug + "/"), slug), via: lastVia });
+      return json({ ok: true, data: parseEpisodeHtml(await html("/" + slug + "/"), slug), via: lastVia, keyProxy: keyProxies().length > 0 });
     }
 
     return json({ error: "Aksi tidak dikenal." }, 400);

@@ -77,6 +77,7 @@ const LIST_HTML = `
 <a href="https://anichin.moe/renegade-immortal/" title="Renegade Immortal"><img src="https://anichin.moe/wp-content/uploads/2024/01/ri.webp"/> Donghua Ongoing Sub <b>Renegade Immortal</b></a>
 <a href="https://anichin.moe/tales-of-herding-god-episode-01-subtitle-indonesia/">Episode link — harus ditolak</a>
 <a href="https://anichin.moe/country/china/">Link taksonomi — harus ditolak</a>
+<a href="https://anichin.moe/riwayat-menonton/">Nav junk — harus ditolak</a>
 <a href="https://anichin.moe/country/china/page/2/">Next »</a>
 </body></html>`;
 
