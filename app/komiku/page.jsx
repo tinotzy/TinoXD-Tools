@@ -28,6 +28,7 @@ export default function KomikuPage() {
   const [chapters, setChapters] = useState([]);
   const [pages, setPages] = useState([]);
   const [activeChapter, setActiveChapter] = useState(null);
+  const [chapterIndex, setChapterIndex] = useState(0);
   const [busy, setBusy] = useState(false);
 
   async function request(params) {
@@ -90,7 +91,7 @@ export default function KomikuPage() {
     finally { setLoading(false); }
   }
 
-  async function openChapter(chapter) {
+  async function openChapter(chapter, index = chapters.indexOf(chapter)) {
     const slug = selected?.slug || slugOf(selected);
     const link = chapter?.apiLink || chapter?.url || chapter?.href || "";
     const linkedNumber = link.split("/").filter(Boolean).pop();
@@ -98,7 +99,7 @@ export default function KomikuPage() {
     const chapterSlug = chapter?.slug || chapter?.chapterSlug;
     const chapterId = chapterSlug || number;
     if (!slug || chapterId == null) { setError("Nomor chapter tidak dikenali."); return; }
-    setBusy(true); setError(""); setPages([]); setActiveChapter(chapter); setView("reader");
+    setBusy(true); setError(""); setPages([]); setActiveChapter(chapter); setChapterIndex(index); setView("reader");
     try {
       const data = await request({ action: "chapter", slug, chapter: String(chapterId) });
       const result = data?.data || data?.result || data;
@@ -153,7 +154,7 @@ export default function KomikuPage() {
       <div className="comic-section-head"><div><h2>Daftar chapter</h2><p>Pilih chapter untuk mulai membaca.</p></div><span>{chapters.length} chapter</span></div>
       {loading && <SkeletonRows count={6} />}
       {error && <div className="comic-error">{error}</div>}
-      <div className="chapter-list">{chapters.map((chapter, index) => <button type="button" key={chapter?.apiLink || chapter?.slug || index} onClick={() => openChapter(chapter)}>
+      <div className="chapter-list">{chapters.map((chapter, index) => <button type="button" key={chapter?.apiLink || chapter?.slug || index} onClick={() => openChapter(chapter, index)}>
         <span><strong>{chapter?.title || ("Chapter " + (chapter?.chapterNumber ?? chapter?.chapter ?? index + 1))}</strong><small>{chapter?.releaseDate || chapter?.date || "Buka chapter"}</small></span><b>→</b>
       </button>)}</div>
     </section>}
@@ -163,6 +164,7 @@ export default function KomikuPage() {
       {busy && <div className="comic-state">Memuat halaman...</div>}
       {error && <div className="comic-error">{error}</div>}
       {pages.map((src, index) => <img className="reader-page" key={src + index} src={imageProxy(src)} alt={"Halaman " + (index + 1)} loading={index > 2 ? "lazy" : "eager"} />)}
+      {pages.length > 0 && <div className="reader-controls"><button type="button" disabled={chapterIndex <= 0 || busy} onClick={() => openChapter(chapters[chapterIndex - 1], chapterIndex - 1)}>← Chapter sebelumnya</button><button type="button" disabled={chapterIndex >= chapters.length - 1 || busy} onClick={() => openChapter(chapters[chapterIndex + 1], chapterIndex + 1)}>Chapter berikutnya →</button></div>}
       {pages.length > 0 && <div className="comic-state">Akhir chapter</div>}
     </section>}
 
