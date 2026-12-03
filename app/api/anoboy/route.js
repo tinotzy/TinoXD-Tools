@@ -340,13 +340,9 @@ export async function GET(request) {
       $("a[href]").each((_, el) => {
         const href = absolute($(el).attr("href"));
         if (!isEpisodeLink(href)) return;
-        const hasImg = $(el).find("img").length > 0;
-        const chain = [
-          $(el).parent().attr("class"),
-          $(el).parent().parent().attr("class"),
-          $(el).parent().parent().parent().attr("class"),
-        ].filter(Boolean).join(" < ");
-        const key = (hasImg ? "IMG " : "txt ") + (chain || "(tanpa class)");
+          const hasImg = $(el).find("img").length > 0;
+          const pc = $(el).parent().attr("class") || "";
+          const key = (hasImg ? "IMG " : "txt ") + "parent=" + pc;
         containers[key] = (containers[key] || 0) + 1;
       });
       return json({
