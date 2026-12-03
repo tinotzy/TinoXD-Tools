@@ -26,6 +26,19 @@ export async function GET(request) {
   const { searchParams } = new URL(request.url);
   const action = searchParams.get("action") || "search";
   try {
+    if (action === "episodes") {
+      const id = searchParams.get("id");
+      if (!id || !/^\\d+$/.test(id)) return json({ error: "ID donghua tidak valid." }, 400);
+      const params = new URLSearchParams({ "page[limit]": "20", sort: "number" });
+      const response = await fetch(API + "/anime/" + id + "/episodes?" + params.toString(), { headers, next: { revalidate: 180 } });
+      if (!response.ok) return json({ error: "Daftar episode donghua tidak tersedia." }, response.status);
+      const payload = await response.json();
+      const episodes = (payload.data || []).map((item) => {
+        const a = item.attributes || {};
+        return { id: item.id, number: a.number ?? null, title: a.canonicalTitle || a.titles?.en || "", synopsis: a.synopsis || "", airdate: a.airdate || null, thumbnail: a.thumbnail?.original || a.thumbnail?.large || null };
+      });
+      return json({ data: episodes, total: payload.meta?.count || episodes.length });
+    }
     if (action === "detail") {
       const id = searchParams.get("id");
       if (!id || !/^\d+$/.test(id)) return json({ error: "ID donghua tidak valid." }, 400);
