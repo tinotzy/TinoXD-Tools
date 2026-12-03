@@ -1,55 +1,10 @@
-import { lookup } from "node:dns/promises";
 import net from "node:net";
 import http from "node:http";
 import https from "node:https";
+import { resolvePublicHost } from "../../lib/ssrf";
 
 const headers = { "Cache-Control": "no-store" };
 const reply = (data, status = 200) => Response.json(data, { status, headers });
-const privateIPv4 = (ip) => {
-  const p = ip.split(".").map(Number);
-  if (p.length !== 4) return true;
-  return p[0] === 0 || p[0] === 10 || p[0] === 127 || p[0] >= 224 ||
-    (p[0] === 100 && p[1] >= 64 && p[1] <= 127) ||
-    (p[0] === 169 && p[1] === 254) ||
-    (p[0] === 172 && p[1] >= 16 && p[1] <= 31) ||
-    (p[0] === 192 && p[1] === 0 && p[2] === 0) ||
-    (p[0] === 192 && p[1] === 168) ||
-    (p[0] === 198 && (p[1] === 18 || p[1] === 19));
-};
-const privateIPv6 = (ip) => {
-  const value = ip.toLowerCase();
-  if (value.startsWith("::ffff:") || value === "::" || value === "::1" ||
-      value.startsWith("fc") || value.startsWith("fd") ||
-      value.startsWith("fe8") || value.startsWith("fe9") ||
-      value.startsWith("fea") || value.startsWith("feb") ||
-      value.startsWith("ff") || value.startsWith("2001:db8:") ||
-      value.startsWith("2001:0:") || value.startsWith("2002:")) return true;
-  return !(value.startsWith("2") || value.startsWith("3"));
-};
-function validPublicAddress(address) {
-  const version = net.isIP(address);
-  if (version === 4) return !privateIPv4(address);
-  if (version === 6) return !privateIPv6(address);
-  return false;
-}
-async function resolvePublicHost(host) {
-  const normalized = host.startsWith("[") && host.endsWith("]") ? host.slice(1, -1) : host;
-  if (net.isIP(normalized)) {
-    if (!validPublicAddress(normalized)) throw new Error("Alamat IP privat atau khusus tidak diizinkan.");
-    return [{ address: normalized, family: net.isIP(normalized) }];
-  }
-  if (normalized === "localhost" || normalized.endsWith(".localhost") ||
-      normalized.endsWith(".local") || normalized.endsWith(".internal")) {
-    throw new Error("Alamat lokal atau jaringan privat tidak diizinkan.");
-  }
-  let addresses;
-  try { addresses = await lookup(normalized, { all: true, verbatim: true }); }
-  catch { throw new Error("Domain tidak dapat ditemukan melalui DNS."); }
-  if (!addresses.length || addresses.some((item) => !validPublicAddress(item.address))) {
-    throw new Error("Domain mengarah ke alamat privat atau tidak diizinkan.");
-  }
-  return addresses;
-}
 function pinnedHeadRequest(url, address) {
   return new Promise((resolve, reject) => {
     const transport = url.protocol === "https:" ? https : http;

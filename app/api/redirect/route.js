@@ -1,59 +1,11 @@
-import dns from "node:dns/promises";
-import net from "node:net";
 import http from "node:http";
 import https from "node:https";
+import { resolvePublicHost } from "../../lib/ssrf";
 
 const headers = { "Cache-Control": "no-store" };
 const reply = (data, status = 200) => Response.json(data, { status, headers });
 const MAX_REDIRECTS = 6;
 const TIMEOUT_MS = 10000;
-
-function isPublicIp(address) {
-  const family = net.isIP(address);
-  if (family === 4) {
-    const p = address.split(".").map(Number);
-    return !(p[0] === 0 || p[0] === 10 || p[0] === 127 || p[0] >= 224 ||
-      (p[0] === 100 && p[1] >= 64 && p[1] <= 127) ||
-      (p[0] === 169 && p[1] === 254) ||
-      (p[0] === 172 && p[1] >= 16 && p[1] <= 31) ||
-      (p[0] === 192 && p[1] === 0 && p[2] === 0) ||
-      (p[0] === 192 && p[1] === 168) ||
-      (p[0] === 198 && (p[1] === 18 || p[1] === 19)));
-  }
-  if (family === 6) {
-    const value = address.toLowerCase();
-    if (value === "::" || value === "::1" || value.startsWith("::ffff:") ||
-        value.startsWith("fe8") || value.startsWith("fe9") ||
-        value.startsWith("fea") || value.startsWith("feb") ||
-        value.startsWith("fc") || value.startsWith("fd") ||
-        value.startsWith("ff") || value.startsWith("2001:db8:") ||
-        value.startsWith("2001:0:") || value.startsWith("2002:")) return false;
-    return value.startsWith("2") || value.startsWith("3");
-  }
-  return false;
-}
-
-async function resolvePublicHost(hostname) {
-  const host = hostname.toLowerCase().replace(/^\[|\]$/g, "");
-  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") ||
-      host.endsWith(".internal") || host.endsWith(".test")) {
-    throw new Error("Alamat lokal atau jaringan privat tidak diizinkan.");
-  }
-  if (net.isIP(host)) {
-    if (!isPublicIp(host)) throw new Error("Alamat IP privat tidak diizinkan.");
-    return [{ address: host, family: net.isIP(host) }];
-  }
-  let addresses;
-  try {
-    addresses = await dns.lookup(host, { all: true, verbatim: true });
-  } catch {
-    throw new Error("Domain tidak dapat ditemukan melalui DNS.");
-  }
-  if (!addresses.length || addresses.some((item) => !isPublicIp(item.address))) {
-    throw new Error("Domain mengarah ke alamat privat atau tidak diizinkan.");
-  }
-  return addresses;
-}
 
 function requestHeaders(url, address) {
   return new Promise((resolve, reject) => {

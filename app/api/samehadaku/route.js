@@ -1,10 +1,17 @@
-const LEGACY = "https://samehadaku-rest-api.herokuapp.com";
 const SANKA = "https://www.sankavollerei.web.id";
 const IKHLAS = "https://ikhlasapi.web.id";
 const CACHE = "public, s-maxage=90, stale-while-revalidate=180";
 
+const sourceName = (url) =>
+  url.startsWith(SANKA) ? "Sankavollerei" : url.startsWith(IKHLAS) ? "IkhlasAPI" : "Sumber tidak dikenal";
+
+// Only cache successful responses; a transient upstream failure must not be
+// served from the CDN cache to every visitor.
 function reply(data, status = 200) {
-  return Response.json(data, { status, headers: { "Cache-Control": CACHE } });
+  return Response.json(data, {
+    status,
+    headers: { "Cache-Control": status >= 200 && status < 300 ? CACHE : "no-store" }
+  });
 }
 function cleanPath(value) {
   const text = String(value || "").trim().replace(/^\/+|\/+$/g, "");
@@ -14,7 +21,7 @@ function cleanPath(value) {
 async function getJson(url) {
   const response = await fetch(url, {
     headers: { Accept: "application/json", "User-Agent": "TinoXD-Tools/1.0" },
-    signal: AbortSignal.timeout(12000),
+    signal: AbortSignal.timeout(8000),
     cache: "no-store"
   });
   if (!response.ok) throw new Error("Sumber merespons HTTP " + response.status);
@@ -24,24 +31,14 @@ async function getJson(url) {
   if (text.length > 1_500_000) throw new Error("Respons sumber terlalu besar.");
   return JSON.parse(text);
 }
-async function firstWorking(urls) {
-  const errors = [];
-  for (const url of urls) {
-    try {
-      const data = await getJson(url);
-      return { data, source: url.startsWith(SANKA) ? "Sankavollerei" : "Samehadaku API lama" };
-    } catch (error) { errors.push(error.message); }
-  }
-  throw new Error(errors.at(-1) || "Semua sumber API tidak dapat dihubungi.");
-}
-async function firstNonEmptyList(urls, selectors = []) {
+async function firstNonEmptyList(urls) {
   const errors = [];
   for (const entry of urls) {
     try {
       const data = await getJson(entry.url);
       const list = entry.pick ? entry.pick(data) : listFrom(data);
       if (Array.isArray(list) && list.length) {
-        return { data, list, source: entry.url.startsWith(SANKA) ? "Sankavollerei" : "Samehadaku API lama" };
+        return { data, list, source: sourceName(entry.url) };
       }
       errors.push(new URL(entry.url).host + new URL(entry.url).pathname + ": respons JSON tidak berisi daftar anime yang dikenali");
     } catch (error) {
@@ -92,24 +89,15 @@ export async function GET(request) {
   const action = searchParams.get("action") || "season";
   try {
     if (action === "season") {
-      const result = await firstNonEmptyList([
-        { url: SANKA + "/anime/samehadaku/home" },
-        { url: LEGACY + "/" },
-        { url: LEGACY + "/page/1" },
-        { url: LEGACY + "/season" }
-      ]);
+      const result = await firstNonEmptyList([{ url: SANKA + "/anime/samehadaku/home" }]);
       const items = result.list.map(normalizeItem).filter(item => item.title !== "Anime tanpa judul");
       return reply({ data: items, source: result.source, rawCount: result.list.length });
     }
     if (action === "search") {
       const q = (searchParams.get("q") || "").trim();
-      const page = Math.max(1, Math.min(100, Number(searchParams.get("page") || 1)));
       if (!q || q.length > 100) return reply({ error: "Masukkan judul anime yang ingin dicari." }, 400);
       const term = encodeURIComponent(q);
-      const result = await firstNonEmptyList([
-        { url: SANKA + "/anime/samehadaku/search/" + term },
-        { url: LEGACY + "/search/" + term + "/" + page }
-      ]);
+      const result = await firstNonEmptyList([{ url: SANKA + "/anime/samehadaku/search/" + term }]);
       const list = result.list;
       return reply({ data: list.map(normalizeItem), source: result.source, rawCount: list.length });
     }
@@ -134,27 +122,25 @@ export async function GET(request) {
       const decode = (value) => {
         try { return decodeURIComponent(value); } catch { return value; }
       };
-      const titleQuery = "Kikansha no Mahou wa Tokubetsu desu Season 2";
       const detailUrls = [
         ...(sourceUrl ? [
           IKHLAS + "/api/anime/samehadaku-detail?url=" + encodeURIComponent(sourceUrl),
           IKHLAS + "/api/anime/samehadaku/detail?url=" + encodeURIComponent(sourceUrl)
         ] : []),
-        SANKA + "/anime/samehadaku/detail/" + encodeURIComponent(requestedSlug),
-        LEGACY + "/anime/" + encodeURIComponent(requestedSlug)
+        SANKA + "/anime/samehadaku/detail/" + encodeURIComponent(requestedSlug)
       ];
       let result;
       let lastError;
       for (const url of detailUrls) {
         try {
-          result = { data: await getJson(url), source: url.startsWith(SANKA) ? "Sankavollerei" : "Samehadaku API lama" };
+          result = { data: await getJson(url), source: sourceName(url) };
           break;
         } catch (error) { lastError = error; }
       }
 
       // If a title was passed instead of a real Samehadaku slug, resolve it through search.
       if (!result) {
-        const query = requestedSlug.toLowerCase().includes("kikansha") ? titleQuery : decode(requestedSlug).replace(/[-_]+/g, " ");
+        const query = decode(requestedSlug).replace(/[-_]+/g, " ");
         try {
           const searchData = await getJson(SANKA + "/anime/samehadaku/search/" + encodeURIComponent(query));
           const matches = listFrom(searchData).map(normalizeItem);
