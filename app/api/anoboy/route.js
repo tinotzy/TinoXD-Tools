@@ -317,80 +317,25 @@ export async function GET(request) {
       });
     }
     if (action === "debug") {
-      // TEMPORARY diagnostic: reveal which containers hold episode links and
-      // probe the upstream page structure step by step.
+      // TEMPORARY diagnostic: inspect one known episode-card anchor.
       const raw = await html("/");
-      const len = raw.length;
-      const probes = {
-        home_index: raw.indexOf("home_index"),
-        "jamup\":": raw.indexOf('jamup"'),
-        "class=\"jamup": raw.indexOf('class="jamup'),
-        "jamup '": raw.indexOf("jamup '"),
-        "episode-1\":": raw.indexOf("-episode-1/"),
-        "upload/": raw.indexOf("img/upload"),
-        "blogger poster": raw.indexOf("blogger.googleusercontent.com"),
-        "wp-content/uploads": raw.indexOf("wp-content/uploads"),
-      };
-      const snippetAt = raw.indexOf("home_index");
-      const snippet = snippetAt >= 0 ? raw.slice(snippetAt - 100, snippetAt + 400).replace(/\s+/g, " ").replace(/[<>"'&]/g, "·") : "";
-      const jamupAt = raw.indexOf('class="jamup');
-      const snippet2 = jamupAt >= 0 ? raw.slice(jamupAt - 200, jamupAt + 500).replace(/\s+/g, " ").replace(/[<>"'&]/g, "·") : "";
       const $ = cheerio.load(raw);
-      const containers = {};
-      $("a[href]").each((_, el) => {
-        const href = absolute($(el).attr("href"));
-        if (!isEpisodeLink(href)) return;
-          const hasImg = $(el).find("img").length > 0;
-          const pc = $(el).parent().attr("class") || "";
-          const key = (hasImg ? "IMG " : "txt ") + "parent=" + pc;
-        containers[key] = (containers[key] || 0) + 1;
-      });
-      return json({
-        len,
-        probes,
-        snippet,
-        snippet2,
-        sampleTitles: (() => {
-          const out = [];
-          $(".home_index a[href]").each((i, el) => {
-            const href = absolute($(el).attr("href"));
-            if (!isEpisodeLink(href)) return;
-            if (out.length >= 3) return false;
-            out.push({
-              href,
-              titleAttr: $(el).attr("title") || null,
-              text: clean($(el).text()) || null,
-              img: $(el).find("img").first().attr("src") || null,
-            });
-          });
-          return out;
-        })(),
-        imgAnchorSample: (() => {
-          let found = null;
-          $(".home_index a[href]").each((_, el) => {
-            if (found) return false;
-            const href = absolute($(el).attr("href"));
-            if (!href.includes("/2026/12/")) return;
-            found = {
-              href,
-              titleAttr: $(el).attr("title") || null,
-              text: clean($(el).text()) || null,
-              img: $(el).find("img").first().attr("src") || null,
-              imgCount: $(el).find("img").length,
-              parent: $(el).parent().attr("class") || "",
-            };
-          });
-          return found;
-        })(),
-        containers,
-        counts: {
-          home_index: $(".home_index").length,
-          column_content: $(".column-content").length,
-          article: $("article").length,
-          imgs: $("img").length,
-          aTitleImg: $("a[href][title]:has(img)").length,
-        },
-      });
+      const findCard = (prefix) => {
+        let found = null;
+        $(".home_index a[href]").each((_, el) => {
+          if (found) return false;
+          const href = absolute($(el).attr("href"));
+          if (!href.includes(prefix)) return;
+          found = {
+            href,
+            title: $(el).attr("title") || null,
+            text: clean($(el).text()) || null,
+            img: $(el).find("img").first().attr("src") || null,
+          };
+        });
+        return found;
+      };
+      return json({ card: findCard("/2026/12/") });
     }
     if (action === "home") {
       const rawPage = Number(params.get("page") || 1);
