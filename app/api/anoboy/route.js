@@ -354,6 +354,18 @@ export async function GET(request) {
         probes,
         snippet,
         snippet2,
+        sampleTitles: (() => {
+          const out = [];
+          $(".home_index a[href]").each((i, el) => {
+            if (i >= 3) return false;
+            out.push({
+              titleAttr: $(el).attr("title") || null,
+              text: clean($(el).text()) || null,
+              img: $(el).find("img").first().attr("src") || null,
+            });
+          });
+          return out;
+        })(),
         containers,
         counts: {
           home_index: $(".home_index").length,
