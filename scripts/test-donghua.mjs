@@ -73,7 +73,7 @@ const EPISODE_HTML = `
 
 const LIST_HTML = `
 <html><body>
-<a href="https://anichin.moe/perfect-world/" title="Perfect World"><img src="https://anichin.moe/wp-content/uploads/2021/01/pw.webp"/> Donghua Ongoing Sub <b>Perfect World</b></a>
+<a href="https://anichin.moe/perfect-world/" title="Perfect World"><img src="/wp-content/uploads/2021/01/pw.webp"/> Donghua Ongoing Sub <b>Perfect World</b></a>
 <a href="https://anichin.moe/renegade-immortal/" title="Renegade Immortal"><img src="https://anichin.moe/wp-content/uploads/2024/01/ri.webp"/> Donghua Ongoing Sub <b>Renegade Immortal</b></a>
 <a href="https://anichin.moe/tales-of-herding-god-episode-01-subtitle-indonesia/">Episode link — harus ditolak</a>
 <a href="https://anichin.moe/country/china/">Link taksonomi — harus ditolak</a>

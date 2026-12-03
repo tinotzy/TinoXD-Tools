@@ -65,8 +65,10 @@ export function parseCards(pageHtml) {
     if (seen.has(slug)) return;
     seen.add(slug);
     const img = a.find("img").first();
-    const rawImg = img.attr("src") || img.attr("data-src") || img.attr("data-lazy-src") || "";
-    const poster = rawImg && !rawImg.startsWith("data:") && /anichin\.(moe|care)/i.test(rawImg) ? absolute(rawImg) : null;
+    const rawImg = img.attr("src") || img.attr("data-src") || img.attr("data-lazy-src") || img.attr("data-original") || "";
+    // Poster situs selalu di bawah /wp-content/uploads/ — HTML asli memakai URL
+    // root-relative, jadi jangan mewajibkan hostname; iklan di-host luar otomatis terbuang.
+    const poster = rawImg && !rawImg.startsWith("data:") && /\/wp-content\/uploads\//i.test(rawImg) ? absolute(rawImg) : null;
     const text = clean(a.text());
     const status = (text.match(/\b(Ongoing|Completed|Upcoming|Hiatus)\b/i) || [])[1] || null;
     const type = (text.match(/\b(Donghua|Movie|ONA|Special)\b/i) || [])[1] || null;
@@ -132,9 +134,9 @@ export function parseSeriesHtml(pageHtml, slug) {
   let poster = null;
   $("img").each((_, el) => {
     if (poster) return;
-    const src = $(el).attr("src") || $(el).attr("data-src") || "";
+    const src = $(el).attr("src") || $(el).attr("data-src") || $(el).attr("data-lazy-src") || "";
     if (!src || src.startsWith("data:")) return;
-    if (!/anichin\.(moe|care)\/wp-content\/uploads/i.test(src)) return; // iklan di-host luar
+    if (!/\/wp-content\/uploads\//i.test(src)) return; // iklan di-host luar
     if (/logo|banner|icon/i.test(src)) return;
     poster = absolute(src);
   });
