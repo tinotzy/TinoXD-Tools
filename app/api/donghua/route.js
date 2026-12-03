@@ -1,6 +1,5 @@
 import {
   ANICHIN_BASE as BASE,
-  ANICHIN_MIRROR as MIRROR,
   SLUG_RE,
   clean,
   extractMeta,
@@ -20,7 +19,8 @@ export const maxDuration = 60; // rantai fallback (mirror + proxy) butuh waktu l
 // jaringan + validasi input + cache.
 //
 // Anichin memblokir IP datacenter Vercel (HTTP 403), jadi html() mencoba
-// berjenjang: domain utama → mirror resmi (anichin.care) → proxy publik.
+// berjenjang: domain utama → proxy publik (anichin.care bukan mirror —
+// hanya landing page redirect, terbukti dari verifikasi produksi).
 // Hop yang berhasil dicatat di lastVia dan disertakan sebagai field "via"
 // di respons JSON untuk diagnosis.
 
@@ -60,29 +60,30 @@ async function html(path) {
   const url = path.startsWith("http") ? path : BASE + path;
   const errors = [];
 
-  // Hop 1-2: domain utama, lalu mirror resmi (header browser lengkap).
-  for (const [via, target] of [["direct", url], ["mirror", url.replace(BASE, MIRROR)]]) {
-    if (via === "mirror" && !url.startsWith(BASE)) continue; // path absolut non-anichin tak dimirror
-    try {
-      const response = await fetch(target, { headers, signal: AbortSignal.timeout(8000), cache: "no-store" });
-      if (response.ok) {
-        const text = await response.text();
-        if (/Just a moment|Attention Required|cf-browser-verification|enable javascript/i.test(text)) {
-          errors.push(via + ": tantangan Cloudflare");
-          continue;
-        }
-        lastVia = via;
+  // Hop 1: domain utama dengan header browser lengkap.
+  // (anichin.care sengaja TIDAK dipakai — itu landing page redirect, bukan mirror.)
+  try {
+    const response = await fetch(url, { headers, signal: AbortSignal.timeout(8000), cache: "no-store" });
+    if (response.ok) {
+      const text = await response.text();
+      if (/Just a moment|Attention Required|cf-browser-verification|enable javascript/i.test(text)) {
+        errors.push("direct: tantangan Cloudflare");
+      } else if (!text.includes("wp-content")) {
+        errors.push("direct: konten bukan situs utama");
+      } else {
+        lastVia = "direct";
         return text;
       }
-      errors.push(via + ": HTTP " + response.status);
+    } else {
+      errors.push("direct: HTTP " + response.status);
       if (response.status === 404) throw new Error("Halaman tidak ditemukan di Anichin (404).");
-    } catch (e) {
-      if (e.message.includes("404")) throw e;
-      errors.push(via + ": " + (e.name === "TimeoutError" ? "timeout" : e.message));
     }
+  } catch (e) {
+    if (e.message.includes("404")) throw e;
+    errors.push("direct: " + (e.name === "TimeoutError" ? "timeout" : e.message));
   }
 
-  // Hop 3+: proxy publik (mengambil URL anichin.moe asli).
+  // Hop 2+: proxy publik (mengambil URL anichin.moe asli).
   for (const proxy of PROXIES) {
     try {
       const response = await fetch(proxy.wrap(url), {
@@ -95,7 +96,9 @@ async function html(path) {
         continue;
       }
       const text = await response.text();
-      if (!text || text.length < 500 || /Just a moment|cf-browser-verification/i.test(text)) {
+      // Situs asli adalah WordPress — selalu memuat aset wp-content. Landing
+      // page/interstitial tidak. Tolak konten yang gagal pemeriksaan ini.
+      if (!text || text.length < 500 || !text.includes("wp-content") || /Just a moment|cf-browser-verification/i.test(text)) {
         errors.push(proxy.name + ": konten tidak valid");
         continue;
       }
@@ -109,18 +112,13 @@ async function html(path) {
   throw new Error("Anichin tidak dapat dijangkau (" + errors.join("; ") + ").");
 }
 
-// Rantai fetch gambar: langsung → mirror → proxy (alasan yang sama dengan html()).
+// Rantai fetch gambar: langsung → proxy (anichin.care tidak dipakai — landing page).
 async function fetchImage(target) {
   const imgHeaders = { ...headers, Accept: "image/avif,image/webp,image/*,*/*" };
-  const mirrorUrl =
-    target.hostname === "anichin.moe" ? MIRROR + target.pathname + target.search : null;
-  const attempts = [target.toString(), ...(mirrorUrl ? [mirrorUrl] : [])];
-  for (const url of attempts) {
-    try {
-      const r = await fetch(url, { headers: imgHeaders, signal: AbortSignal.timeout(10000), cache: "force-cache" });
-      if (r.ok) return r;
-    } catch { /* lanjut ke hop berikutnya */ }
-  }
+  try {
+    const r = await fetch(target.toString(), { headers: imgHeaders, signal: AbortSignal.timeout(10000), cache: "force-cache" });
+    if (r.ok) return r;
+  } catch { /* lanjut ke proxy */ }
   for (const proxy of PROXIES) {
     try {
       const r = await fetch(proxy.wrap(target.toString()), { headers: imgHeaders, signal: AbortSignal.timeout(25000), cache: "force-cache" });

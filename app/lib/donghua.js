@@ -14,7 +14,10 @@ import * as cheerio from "cheerio";
 // whitelist (kartu seri, tabel meta, daftar episode, blok download).
 
 export const ANICHIN_BASE = "https://anichin.moe";
-export const ANICHIN_MIRROR = "https://anichin.care"; // mirror resmi yang diumumkan Anichin
+// Catatan: anichin.care BUKAN mirror konten — hanya landing page redirect
+// ke .moe (terverifikasi). Ia tetap di-whitelist di slugFromUrl agar link
+// lama tak merusak parsing, tetapi fetch konten tidak pernah ke sana.
+export const ANICHIN_MIRROR = "https://anichin.care";
 
 export const clean = (v) => String(v || "").replace(/\s+/g, " ").trim();
 export const absolute = (v) => {
@@ -45,7 +48,7 @@ export function isSeriesUrl(url) {
   if (!slug) return false;
   if (/-episode-|subtitle-indonesia/i.test(slug)) return false;
   if (/^(anime|country|genres?|season|studio|network|author|tag|page|wp-|kategori|category)(\/|$)/i.test(slug)) return false;
-  if (/^(contact|dmca|disclaimer|privacy|about|faq|jadwal|schedule|bookmark)$/i.test(slug)) return false;
+  if (/^(contact|dmca|disclaimer|privacy|about|faq|jadwal|jadwal-rilis|schedule|bookmark|daftar-donghua)$/i.test(slug)) return false;
   return true;
 }
 
