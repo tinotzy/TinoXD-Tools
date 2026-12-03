@@ -1,0 +1,45 @@
+{
+  "_comment": "TEMPLATE — duplikat file ini menjadi <slug>.json untuk menambah karakter. File yang diawali underscore TIDAK tampil di arsip. Aturan: status verified-canon WAJIB punya evidence.url + evidence.reference. Jangan mengarang bukti; jika bukti belum ada gunakan status unverified.",
+  "name": "",
+  "slug": "",
+  "universe": "",
+  "media": "manga",
+  "version": "",
+  "isDemo": false,
+  "sources": [],
+  "feats": [
+    {
+      "category": "strength",
+      "hax": null,
+      "name": "",
+      "description": "",
+      "evidence": {
+        "sourceTitle": "",
+        "mediaType": "manga",
+        "reference": "",
+        "url": "",
+        "context": "",
+        "canon": "canon"
+      },
+      "status": "unverified"
+    }
+  ],
+  "abilities": [
+    {
+      "name": "",
+      "function": "",
+      "limits": "",
+      "activation": "",
+      "weakness": "",
+      "evidence": {
+        "sourceTitle": "",
+        "mediaType": "manga",
+        "reference": "",
+        "url": "",
+        "context": "",
+        "canon": "canon"
+      },
+      "status": "unverified"
+    }
+  ]
+}
