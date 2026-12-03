@@ -70,7 +70,7 @@ function infoTable($, table) {
   $(table)
     .find("tr")
     .each((_, tr) => {
-      const cells = $(tr).find("td");
+      const cells = $(tr).find("td, th");
       if (cells.length >= 2) {
         const key = clean($(cells[0]).text()).toLowerCase();
         const value = clean($(cells[1]).text());
@@ -104,8 +104,8 @@ export async function home(page = 1) {
     seen.add(url);
   };
 
-  // 1) Theme-dependent card container (present on search pages).
-  $(".container .home_index a, .home_index a").each((_, el) => pushCard(el));
+  // 1) Card containers (search pages proved .column-content/.home_index work).
+  $(".container .home_index a, .home_index a, .container .column-content a, .column-content a").each((_, el) => pushCard(el));
   // 2) Class-agnostic: cards are anchors with a title attribute wrapping an
   //    <img> and a dated post URL. Schedule-table links have no image; ad
   //    banners have no title and non-anoboy URLs, so both drop out naturally.
@@ -230,21 +230,22 @@ export async function episode(path) {
   // /img/*.jpg banners are ads, so never pick those.
   const adImage = /\/img\/(?!upload\/)/i;
   let image = "";
-  $(".column-three-fourth img, article img").each((_, el) => {
+  $("img").each((_, el) => {
     if (image) return;
     const src = absolute($(el).attr("src") || $(el).attr("data-src"));
-    if (src && !src.startsWith("data:") && !adImage.test(src) && !AD_HOST.test(src)) image = src;
+    if (src && !src.startsWith("data:") && !adImage.test(src) && !AD_HOST.test(src) && !/logo|favicon|icon/i.test(src)) image = src;
   });
   if (!image) {
     const og = absolute($("meta[property='og:image']").attr("content"));
     if (og && !adImage.test(og)) image = og;
   }
 
-  // Parent series page: the info table row labelled "Semua Episode".
+  // Parent series page: the info table row labelled "Semua Episode"
+  // (label cells may be <th> or <td> depending on the theme).
   let animeUrl = "";
   $("table tr").each((_, tr) => {
     if (animeUrl) return;
-    const cells = $(tr).find("td");
+    const cells = $(tr).find("td, th");
     if (cells.length >= 2 && /semua episode/i.test(clean($(cells[0]).text()))) {
       const href = absolute($(cells[1]).find("a").first().attr("href"));
       if (href && /anoboy\.(at|app|to|me|id)\//.test(href)) animeUrl = href;
