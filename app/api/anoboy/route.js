@@ -279,16 +279,35 @@ export async function episode(path) {
     }
   });
 
+  // Derive in-page playable streams from the mirror links: mp4upload files
+  // have an official embed player, and Gofile links are direct .mp4 files a
+  // plain <video> tag can play. Direct video first (no ads), then embeds,
+  // highest quality first within each group.
+  const streams = [];
+  for (const d of downloads) {
+    const m4u = d.url.match(/mp4upload\.com\/(?:embed-)?([a-z0-9]+)(?:\.html)?\/?$/i);
+    if (m4u) {
+      streams.push({ server: "M4U", label: d.label, type: "embed", url: `https://www.mp4upload.com/embed-${m4u[1]}.html` });
+      continue;
+    }
+    if (/gofile\.io\/download\/\S+\.(mp4|mkv|webm)/i.test(d.url)) {
+      streams.push({ server: "Gofile", label: d.label, type: "video", url: d.url });
+    }
+  }
+  const quality = (s) => parseInt(String(s.label).replace(/\D/g, ""), 10) || 0;
+  streams.sort((a, b) => (b.type === "video") - (a.type === "video") || quality(b) - quality(a));
+
   return {
     title: title.replace(/\s*Subtitle Indonesia\s*$/i, "").trim(),
     image,
     animeUrl,
     embeds,
+    streams,
     downloads,
     // Canonical page where the (JS-rendered) player lives.
     watchUrl: url,
     note:
-      "Video diputar lewat pemutar JavaScript di situs sumber. Gunakan tombol 'Tonton di anoBoy' untuk streaming, atau pilih mirror download di bawah.",
+      "Pilih server di bawah player untuk streaming langsung di sini. Jika satu server gagal memuat, coba server lain — atau gunakan tombol 'Tonton di anoBoy'.",
   };
 }
 
