@@ -316,15 +316,10 @@ export async function GET(request) {
         headers: imageProxyHeaders(type, "public, s-maxage=3600, stale-while-revalidate=86400"),
       });
     }
-    if (action === "debug") {
-      // TEMPORARY diagnostic: fetch the homepage and count episode links.
-      const raw = await html("/");
-      const $ = cheerio.load(raw);
-      const total = $(".home_index a[href]").length;
-      return json({ total, ok: true });
-    }
     if (action === "home") {
-      return json(await home());
+      const rawPage = Number(params.get("page") || 1);
+      const page = Number.isFinite(rawPage) ? Math.max(1, Math.min(50, Math.floor(rawPage))) : 1;
+      return json(await home(page));
     }
     if (action === "search") {
       const q = clean(params.get("q"));
