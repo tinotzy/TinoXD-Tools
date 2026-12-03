@@ -1,0 +1,76 @@
+{
+  "name": "Contoh Karakter (Demo UI)",
+  "slug": "contoh-karakter",
+  "universe": "Contoh Universe — bukan karya nyata",
+  "media": "manga",
+  "version": "Versi Contoh",
+  "isDemo": true,
+  "sources": [
+    "ENTRI DEMONSTRASI — bukan karakter nyata. Dibuat untuk menampilkan struktur data dan tampilan arsip. Seluruh isi menunjuk ke repository proyek, bukan sumber fiksi mana pun."
+  ],
+  "feats": [
+    {
+      "category": "strength",
+      "hax": null,
+      "name": "Contoh format feat kekuatan",
+      "description": "Tulis apa yang terjadi, skala dampaknya, dan kondisinya. Contoh struktur kalimat: 'Dalam kondisi X, karakter melakukan Y yang berdampak Z.'",
+      "evidence": {
+        "sourceTitle": "Contoh Sumber",
+        "mediaType": "manga",
+        "reference": "Chapter 1",
+        "url": "https://github.com/tinotzy/TinoXD-Tools",
+        "context": "Kolom ini menjelaskan mengapa bukti tersebut mendukung klaim feat.",
+        "canon": "canon"
+      },
+      "status": "unverified"
+    },
+    {
+      "category": "resistance",
+      "hax": "mind-manipulation",
+      "name": "Contoh format resistance terhadap hax",
+      "description": "Contoh: karakter terkena serangan manipulasi pikiran dan terbukti tidak terpengaruh. Cantumkan batasannya jika ada.",
+      "evidence": {
+        "sourceTitle": "Contoh Sumber",
+        "mediaType": "manga",
+        "reference": "Chapter 2",
+        "url": "https://github.com/tinotzy/TinoXD-Tools",
+        "context": "Resistance hanya boleh diklaim jika ada kejadian eksplisit di sumber asli.",
+        "canon": "canon"
+      },
+      "status": "unverified"
+    },
+    {
+      "category": "speed",
+      "hax": null,
+      "name": "Contoh feat dengan status interpretation",
+      "description": "Contoh klaim yang berasal dari analisis (misal perhitungan kecepatan dari panel), bukan pernyataan eksplisit di sumber.",
+      "evidence": {
+        "sourceTitle": "Contoh Sumber",
+        "mediaType": "manga",
+        "reference": "Chapter 3",
+        "url": "https://github.com/tinotzy/TinoXD-Tools",
+        "context": "Status interpretation dipakai karena angka kecepatan tidak disebut eksplisit di sumber.",
+        "canon": "canon"
+      },
+      "status": "interpretation"
+    }
+  ],
+  "abilities": [
+    {
+      "name": "Contoh ability",
+      "function": "Menjelaskan apa yang dilakukan ability ini dalam pertarungan.",
+      "limits": "Batasan ability, misalnya durasi, jangkauan, atau jumlah pemakaian.",
+      "activation": "Kondisi yang harus terpenuhi sebelum ability aktif.",
+      "weakness": "Kelemahan atau cara melawan ability ini.",
+      "evidence": {
+        "sourceTitle": "Contoh Sumber",
+        "mediaType": "manga",
+        "reference": "Chapter 4",
+        "url": "https://github.com/tinotzy/TinoXD-Tools",
+        "context": "Semua kolom ability wajib merujuk ke sumber yang bisa diperiksa.",
+        "canon": "canon"
+      },
+      "status": "unverified"
+    }
+  ]
+}
