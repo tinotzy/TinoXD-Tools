@@ -38,6 +38,10 @@
 .anime-now-playing strong{font-size:12px}
 .anime-now-playing button{border:1px solid #9b70ff55;background:#8d5cff1c;color:#d8c7ff;border-radius:9px;padding:9px 11px;font-size:10px;white-space:nowrap}
 .anime-player-note,.anime-panel-note{font-size:10px;line-height:1.7;color:#898297;margin:7px 2px}
+.anime-server-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.anime-server-tabs button{border:1px solid var(--line);background:transparent;color:inherit;border-radius:9px;padding:8px 12px;font-size:11px;cursor:pointer;opacity:.65}
+.anime-server-tabs button:hover{opacity:.9}
+.anime-server-tabs button.active{opacity:1;border-color:#9b70ff;background:#8d5cff22}
 .anime-episode-panel{background:#0c0b13;border:1px solid var(--line);border-radius:13px;padding:14px;min-width:0}
 .anime-episode-head{display:flex;justify-content:space-between;align-items:center;padding-bottom:13px;border-bottom:1px solid var(--line)}
 .anime-episode-head strong,.anime-episode-head small{display:block}

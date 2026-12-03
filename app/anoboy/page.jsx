@@ -12,6 +12,7 @@ export default function AnoboyPage() {
   const [search, setSearch] = useState({ results: [], total: 0, query: "" });
   const [detail, setDetail] = useState(null);
   const [episode, setEpisode] = useState(null);
+  const [streamIdx, setStreamIdx] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -56,7 +57,7 @@ export default function AnoboyPage() {
   }
 
   async function openEpisode(url) {
-    setLoading(true); setError(""); setEpisode(null); setView("episode");
+    setLoading(true); setError(""); setEpisode(null); setStreamIdx(0); setView("episode");
     try {
       const data = await fetchJson(`/api/anoboy?action=episode&url=${encodeURIComponent(url)}`);
       setEpisode(data);
@@ -164,7 +165,31 @@ export default function AnoboyPage() {
         <div className="anime-watch">
           <div className="anime-watch-layout">
             <div className="anime-main-player">
-              {episode.embeds.length > 0 ? (
+              {episode.streams?.length > 0 ? (
+                <>
+                  <div className="anime-player">
+                    {episode.streams[streamIdx]?.type === "video" ? (
+                      <video key={episode.streams[streamIdx].url} src={episode.streams[streamIdx].url} controls preload="metadata" />
+                    ) : (
+                      <iframe
+                        key={episode.streams[streamIdx]?.url}
+                        src={episode.streams[streamIdx]?.url}
+                        title={episode.title}
+                        allowFullScreen
+                        referrerPolicy="no-referrer"
+                        sandbox="allow-scripts allow-same-origin allow-presentation"
+                      />
+                    )}
+                  </div>
+                  <div className="anime-server-tabs">
+                    {episode.streams.map((s, i) => (
+                      <button key={s.url + i} className={i === streamIdx ? "active" : ""} onClick={() => setStreamIdx(i)}>
+                        {s.server} {s.label}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              ) : episode.embeds.length > 0 ? (
                 <div className="anime-player">
                   <iframe src={episode.embeds[0]} title={episode.title} allowFullScreen />
                 </div>
@@ -172,7 +197,7 @@ export default function AnoboyPage() {
                 <div className="anime-player anime-no-video">
                   <span>▶</span>
                   <strong>Pemutar video ada di situs sumber</strong>
-                  <p>anoBoy memuat video lewat JavaScript, jadi tidak bisa disematkan langsung di sini.</p>
+                  <p>Tidak ada mirror yang bisa disematkan untuk episode ini.</p>
                 </div>
               )}
               <div className="anime-now-playing">
@@ -182,7 +207,7 @@ export default function AnoboyPage() {
                 </div>
                 <a className="primary-btn" href={episode.watchUrl} target="_blank" rel="noreferrer">Tonton di anoBoy ↗</a>
               </div>
-              <p className="anime-player-note">Streaming terbaik dilakukan di halaman sumber. Gunakan mirror download di bawah bila ingin menonton offline.</p>
+              <p className="anime-player-note">Video diputar dari mirror pihak ketiga (Gofile / mp4upload). Iframe mirror di-sandbox demi keamanan — iklan/pop-up dari mirror diblokir. Jika server tidak merespons, pilih server lain atau tonton di halaman sumber.</p>
             </div>
             <aside className="anime-episode-panel">
               <div className="anime-episode-head">
