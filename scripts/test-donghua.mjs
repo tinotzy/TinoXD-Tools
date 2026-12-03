@@ -139,6 +139,7 @@ t("jadwal: SVIP ditandai", schedule[0].items.filter((i) => i.svip).length === 2)
 // URL helper & embed
 t("slugFromUrl: domain luar ditolak", slugFromUrl("https://example.com/foo/") === "");
 t("isSeriesUrl: genre page ditolak", isSeriesUrl("https://anichin.moe/genres/action/") === false);
+t("isSeriesUrl: jadwal-rilis (nav) ditolak", isSeriesUrl("https://anichin.moe/jadwal-rilis/") === false);
 t("embed: odysee", normalizeEmbed("https://odysee.com/@chan:1/video:2")?.url === "https://odysee.com/$/embed/video:2");
 t("embed: rumble", normalizeEmbed("https://rumble.com/v1abc2-title.html")?.url === "https://rumble.com/embed/v1abc2/");
 t("embed: host tak dikenal tetap lolos dgn nama", normalizeEmbed("https://streamruby.com/e/xyz")?.server === "Streamruby");
