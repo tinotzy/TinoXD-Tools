@@ -1,4 +1,5 @@
 import * as cheerio from "cheerio";
+import { MAX_IMAGE_BYTES, imageContentType, imageProxyHeaders, limitStream, rejectOversized } from "../../lib/imageProxy";
 
 const BASE = "https://komiku.org";
 const CACHE = "public, s-maxage=120, stale-while-revalidate=300";
@@ -8,7 +9,13 @@ const headers = {
   "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
   "Referer": BASE + "/"
 };
-const json = (data, status = 200) => Response.json(data, { status, headers: { "Cache-Control": CACHE } });
+// Only cache successful responses; a transient upstream failure must not be
+// served from the CDN cache to every visitor.
+const json = (data, status = 200) =>
+  Response.json(data, {
+    status,
+    headers: { "Cache-Control": status >= 200 && status < 300 ? CACHE : "no-store" }
+  });
 const clean = (value) => String(value || "").replace(/\s+/g, " ").trim();
 const absolute = (value) => { try { return value ? new URL(value, BASE).toString() : ""; } catch { return ""; } };
 const slugFrom = (url) => { try { return new URL(url, BASE).pathname.match(/\/manga\/([^/]+)/i)?.[1] || ""; } catch { return ""; } };
@@ -26,8 +33,7 @@ async function html(path, referer = BASE + "/") {
   if (/Just a moment|Attention Required|cf-browser-verification/i.test(text)) throw new Error("Komiku sedang menampilkan perlindungan Cloudflare.");
   return text;
 }
-function cardList(markup, mode = "latest", typeFilter = "") {
-  const $ = cheerio.load(markup);
+function cardList($, mode = "latest", typeFilter = "") {
   const selectors = mode === "latest"
     ? 'article:has(a[href*="/manga/"]), .bge:has(a[href*="/manga/"]), li:has(a[href*="/manga/"])'
     : 'article:has(a[href*="/manga/"]), .bge:has(a[href*="/manga/"]), li:has(a[href*="/manga/"]), div:has(> a[href*="/manga/"])';
@@ -53,17 +59,19 @@ function cardList(markup, mode = "latest", typeFilter = "") {
 }
 async function latest() {
   const markup = await html("/");
-  const $ = cheerio.load(markup);
-  const section = $("#Terbaru").length ? $("#Terbaru") : $("body");
-  const parsed = cardList(section.html() || markup, "latest");
+  const $root = cheerio.load(markup);
+  const section = $root("#Terbaru").length ? cheerio.load($root("#Terbaru").html() || markup) : $root;
+  const parsed = cardList(section, "latest");
   if (!parsed.length) throw new Error("Tidak menemukan daftar terbaru. Struktur situs Komiku mungkin berubah.");
   return parsed;
 }
 async function popular(type = "") {
-  const markup = await html("/");
+  // Parse the homepage once; the previous version cheerio.load()ed the full
+  // document three times (once per comic kind) on every request.
+  const $ = cheerio.load(await html("/"));
   const result = {};
   for (const kind of ["manga", "manhwa", "manhua"]) {
-    const items = cardList(markup, "popular", kind);
+    const items = cardList($, "popular", kind);
     result[kind] = { title: kind[0].toUpperCase() + kind.slice(1) + " Populer", items };
   }
   return type ? result[type] : result;
@@ -129,7 +137,13 @@ export async function GET(request) {
       target.hostname = target.hostname.replace("thumbnail.komiku.to", "thumbnail.komiku.org");
       const response = await fetch(target, { headers: { ...headers, Accept: "image/avif,image/webp,image/*,*/*" }, signal: AbortSignal.timeout(15000), cache: "force-cache" });
       if (!response.ok) return json({ error: "Gambar tidak dapat dimuat." }, 502);
-      return new Response(response.body, { headers: { "Content-Type": response.headers.get("content-type") || "image/jpeg", "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400" } });
+      const tooLarge = rejectOversized(response);
+      if (tooLarge) return tooLarge;
+      const type = imageContentType(response.headers.get("content-type"));
+      if (!type) return json({ error: "Sumber tidak mengembalikan gambar." }, 415);
+      return new Response(limitStream(response.body, MAX_IMAGE_BYTES), {
+        headers: imageProxyHeaders(type, "public, s-maxage=3600, stale-while-revalidate=86400")
+      });
     }
     let data;
     if (action === "latest") data = await latest();
@@ -137,7 +151,7 @@ export async function GET(request) {
     else if (["manga", "manhwa", "manhua"].includes(action)) data = await popular(action);
     else if (action === "library") {
       const markup = await html("/pustaka/page/1/");
-      data = { page: 1, results: cardList(markup, "popular") };
+      data = { page: 1, results: cardList(cheerio.load(markup), "popular") };
     } else if (action === "search") {
       const q = clean(params.get("q")).slice(0, 100);
       if (!q) return json({ status: true, data: [] });

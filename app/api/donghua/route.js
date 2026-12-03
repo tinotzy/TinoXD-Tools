@@ -1,6 +1,22 @@
 const API = "https://kitsu.io/api/edge";
 const headers = { Accept: "application/vnd.api+json", "Content-Type": "application/vnd.api+json", "User-Agent": "TinoTools/1.0 (https://tino-xd-tools.vercel.app)" };
-const json = (data, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "public, s-maxage=120, stale-while-revalidate=300" } });
+// Only cache successful responses; a transient upstream failure must not be
+// served from the CDN cache to every visitor.
+const json = (data, status = 200) =>
+  Response.json(data, {
+    status,
+    headers: {
+      "Cache-Control": status >= 200 && status < 300 ? "public, s-maxage=120, stale-while-revalidate=300" : "no-store"
+    }
+  });
+const fetchKitsu = (url) =>
+  fetch(url, { headers, signal: AbortSignal.timeout(10000), next: { revalidate: 180 } });
+// Math.max/min do not guard against NaN: Number("abc") is NaN and would be
+// forwarded to Kitsu as page[offset]=NaN, breaking client pagination math.
+const pageOffset = (raw) => {
+  const n = Number(raw);
+  return Number.isFinite(n) ? Math.max(0, Math.min(200, Math.floor(n))) : 0;
+};
 
 function mapAnime(item) {
   const a = item.attributes || {};
@@ -30,8 +46,8 @@ export async function GET(request) {
       const id = searchParams.get("id");
       if (!id || !/^\d+$/.test(id)) return json({ error: "ID donghua tidak valid." }, 400);
       const params = new URLSearchParams({ "page[limit]": "20", sort: "number" });
-      const response = await fetch(API + "/anime/" + id + "/episodes?" + params.toString(), { headers, next: { revalidate: 180 } });
-      if (!response.ok) return json({ error: "Daftar episode donghua tidak tersedia." }, response.status);
+      const response = await fetchKitsu(API + "/anime/" + id + "/episodes?" + params.toString());
+      if (!response.ok) return json({ error: "Daftar episode donghua tidak tersedia." }, 502);
       const payload = await response.json();
       const episodes = (payload.data || []).map((item) => {
         const a = item.attributes || {};
@@ -42,17 +58,17 @@ export async function GET(request) {
     if (action === "detail") {
       const id = searchParams.get("id");
       if (!id || !/^\d+$/.test(id)) return json({ error: "ID donghua tidak valid." }, 400);
-      const response = await fetch(API + "/anime/" + id, { headers, next: { revalidate: 180 } });
-      if (!response.ok) return json({ error: "Detail donghua tidak tersedia." }, response.status);
+      const response = await fetchKitsu(API + "/anime/" + id);
+      if (!response.ok) return json({ error: "Detail donghua tidak tersedia." }, 502);
       const payload = await response.json();
       return json({ data: mapAnime(payload.data) });
     }
     const term = (searchParams.get("q") || "").trim();
-    const offset = Math.max(0, Math.min(200, Number(searchParams.get("offset") || 0)));
+    const offset = pageOffset(searchParams.get("offset"));
     const params = new URLSearchParams({ "page[limit]": "20", "page[offset]": String(offset), "filter[categories]": "chinese-animation" });
     if (term) params.set("filter[text]", term);
-    const response = await fetch(API + "/anime?" + params.toString(), { headers, next: { revalidate: 180 } });
-    if (!response.ok) return json({ error: "Katalog donghua sedang tidak bisa dihubungi." }, response.status);
+    const response = await fetchKitsu(API + "/anime?" + params.toString());
+    if (!response.ok) return json({ error: "Katalog donghua sedang tidak bisa dihubungi." }, 502);
     const payload = await response.json();
     const data = (payload.data || []).filter((item) => item.attributes?.ageRating !== "R18" && !item.attributes?.nsfw).map(mapAnime);
     return json({ data, total: payload.meta?.count || data.length, offset, nextOffset: payload.links?.next ? offset + 20 : null });
