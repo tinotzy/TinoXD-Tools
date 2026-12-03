@@ -317,29 +317,14 @@ export async function GET(request) {
       });
     }
     if (action === "debug") {
-      // TEMPORARY diagnostic: count anchors under home_index and return one card.
+      // TEMPORARY diagnostic: fetch the homepage and count episode links.
       const raw = await html("/");
       const $ = cheerio.load(raw);
-      const anchors = $(".home_index a[href]");
-      const count = anchors.length;
-      let card = null;
-      anchors.each((_, el) => {
-        if (card) return false;
-        const href = absolute($(el).attr("href"));
-        if (!href.includes("/2026/12/")) return;
-        card = {
-          href,
-          title: $(el).attr("title") || null,
-          text: clean($(el).text()) || null,
-          img: $(el).find("img").first().attr("src") || null,
-        };
-      });
-      return json({ count, card });
+      const total = $(".home_index a[href]").length;
+      return json({ total, ok: true });
     }
     if (action === "home") {
-      const rawPage = Number(params.get("page") || 1);
-      const page = Number.isFinite(rawPage) ? Math.max(1, Math.min(50, Math.floor(rawPage))) : 1;
-      return json(await home(page));
+      return json(await home());
     }
     if (action === "search") {
       const q = clean(params.get("q"));
