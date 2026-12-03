@@ -169,7 +169,6 @@ function StripButton({ tool, onOpen }) {
 
 export default function Home() {
   const [query, setQuery] = useState("");
-  const [mode, setMode] = useState("produktivitas");
   const [category, setCategory] = useState("all");
   const [favOnly, setFavOnly] = useState(false);
   const [hideOff, setHideOff] = useState(true);
@@ -210,23 +209,31 @@ export default function Home() {
   }, []);
 
   const isReady = (t) => t[4] === "ready";
-  const activeMode = MODES.find(m => m.id === mode);
 
-  // Daftar terlihat: pencarian selalu lintas mode (termasuk yang belum tersedia,
+  // Kategori yang punya alat siap pakai, mengikuti urutan domain.
+  const catList = useMemo(() => MODES.flatMap(m => m.cats).filter(c => tools.some(t => t[1] === c && isReady(t))), []);
+
+  // Daftar terlihat: pencarian selalu lintas domain (termasuk yang belum tersedia,
   // ditampilkan muted berbadge agar tidak tertukar dengan alat aktif).
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (q) return tools.filter(t => `${t[0]} ${CAT_LABEL[t[1]]} ${t[2]}`.toLowerCase().includes(q));
     if (favOnly) return tools.filter(t => isReady(t) && favorites.includes(t[0]));
-    return tools.filter(t => isReady(t) && activeMode.cats.includes(t[1]) && (category === "all" || t[1] === category));
-  }, [query, favOnly, favorites, activeMode, category]);
+    return tools.filter(t => isReady(t) && (category === "all" || t[1] === category));
+  }, [query, favOnly, favorites, category]);
+
+  // Kedua domain selalu tampil sebagai grup visual bertumpuk.
+  const groups = useMemo(
+    () => MODES.map(m => ({ ...m, items: visible.filter(t => m.cats.includes(t[1])) })).filter(g => g.items.length > 0),
+    [visible]
+  );
+
+  const catCount = (c) => tools.filter(t => isReady(t) && (c === "all" || t[1] === c)).length;
 
   const offTools = useMemo(() => {
     const q = query.trim().toLowerCase();
     return tools.filter(t => !isReady(t) && (!q || `${t[0]} ${CAT_LABEL[t[1]]} ${t[2]}`.toLowerCase().includes(q)));
   }, [query]);
-
-  const catCount = (c) => tools.filter(t => isReady(t) && activeMode.cats.includes(c === "all" ? t[1] : c) && (c === "all" || t[1] === c)).length;
 
   function remember(name) {
     setRecent(prev => {
@@ -384,38 +391,37 @@ export default function Home() {
         </section>
 
         {!query && !favOnly && (
-          <>
-            <div className="tx-modebar" role="tablist" aria-label="Kelompok alat">
-              {MODES.map(m => (
-                <button key={m.id} role="tab" aria-selected={mode === m.id} className={mode === m.id ? "is-active" : ""} onClick={() => { setMode(m.id); setCategory("all"); }}>
-                  {m.label}
-                </button>
-              ))}
-            </div>
-            <div className="tx-cats" role="tablist" aria-label="Kategori">
-              <button role="tab" aria-selected={category === "all"} className={category === "all" ? "is-active" : ""} onClick={() => setCategory("all")}>
-                Semua <span className="tx-n">{catCount("all")}</span>
+          <div className="tx-cats" role="tablist" aria-label="Kategori">
+            <button role="tab" aria-selected={category === "all"} className={category === "all" ? "is-active" : ""} onClick={() => setCategory("all")}>
+              Semua <span className="tx-n">{catCount("all")}</span>
+            </button>
+            {catList.map(c => (
+              <button key={c} role="tab" aria-selected={category === c} className={category === c ? "is-active" : ""} onClick={() => setCategory(c)}>
+                {CAT_LABEL[c]} <span className="tx-n">{catCount(c)}</span>
               </button>
-              {activeMode.cats.map(c => (
-                <button key={c} role="tab" aria-selected={category === c} className={category === c ? "is-active" : ""} onClick={() => setCategory(c)}>
-                  {CAT_LABEL[c]} <span className="tx-n">{catCount(c)}</span>
-                </button>
-              ))}
-            </div>
-          </>
+            ))}
+          </div>
         )}
 
         <section className="tx-directory" id="alat" aria-label="Direktori alat">
           {query && <p className="tx-result">{visible.length} hasil untuk “{query}”</p>}
           {favOnly && !query && <p className="tx-result">{visible.length} alat favorit</p>}
-          <div className="tx-grid">
-            {visible.map((t, i) => renderCard(t, i))}
-            {visible.length === 0 && (
-              <div className="tx-empty">
-                {favOnly && !query ? "Belum ada favorit — arahkan ke kartu alat lalu klik ikon bintang." : "Tidak ada alat yang cocok. Coba kata kunci lain."}
+          {groups.map(g => (
+            <div key={g.id} className="tx-group">
+              <div className="tx-group-head">
+                <h2>{g.label}</h2>
+                <span className="tx-n">{g.items.length} alat</span>
               </div>
-            )}
-          </div>
+              <div className="tx-grid">
+                {g.items.map(t => renderCard(t, visible.indexOf(t)))}
+              </div>
+            </div>
+          ))}
+          {visible.length === 0 && (
+            <div className="tx-empty">
+              {favOnly && !query ? "Belum ada favorit — arahkan ke kartu alat lalu klik ikon bintang." : "Tidak ada alat yang cocok. Coba kata kunci lain."}
+            </div>
+          )}
         </section>
 
         <section className="tx-soon" aria-label="Alat yang belum tersedia">

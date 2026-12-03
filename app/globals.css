@@ -526,11 +526,12 @@ html[data-theme="dark"] body:has(.tx-home){background:#0A0A0B}
 .tx-strip button{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 12px;border:1px solid var(--tx-line);border-radius:999px;background:var(--tx-card);color:var(--tx-text);font-size:12px;box-shadow:var(--tx-shadow);transition:border-color .15s,color .15s}
 .tx-strip button:hover{border-color:var(--tx-accent);color:var(--tx-accent)}
 
-/* Pemisah domain */
-.tx-modebar{display:inline-flex;gap:2px;margin:20px 0 12px;padding:3px;border:1px solid var(--tx-line);border-radius:10px;background:var(--tx-track)}
-.tx-modebar button{border:0;background:transparent;color:var(--tx-muted);font-size:12.5px;font-weight:500;padding:7px 14px;border-radius:8px;letter-spacing:-.01em}
-.tx-modebar button:hover{color:var(--tx-text)}
-.tx-modebar button.is-active{background:var(--tx-card);color:var(--tx-text);box-shadow:var(--tx-shadow);font-weight:600}
+/* Grup domain — selalu terlihat, bertumpuk */
+.tx-group{margin-top:24px}
+.tx-group:first-of-type{margin-top:10px}
+.tx-group-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding-bottom:9px;margin-bottom:12px;border-bottom:1px solid var(--tx-line)}
+.tx-group-head h2{margin:0;font-size:14px;font-weight:650;letter-spacing:-.01em;color:var(--tx-text)}
+.tx-group-head .tx-n{font-size:10.5px;color:var(--tx-muted)}
 
 /* Tab kategori */
 .tx-cats{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
@@ -612,7 +613,7 @@ html[data-theme="dark"] .tx-note.is-error{color:#F87171}
 
 /* Target sentuh (WCAG) */
 @media(pointer:coarse){
-  .tx-cats button,.tx-modebar button,.tx-strip button,.tx-nav a,.tx-nav button,.tx-btn-primary,.tx-btn-ghost{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+  .tx-cats button,.tx-strip button,.tx-nav a,.tx-nav button,.tx-btn-primary,.tx-btn-ghost{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
   .tx-close{min-width:44px;min-height:44px}
   .tx-pin{opacity:1}
 }
@@ -628,8 +629,6 @@ html[data-theme="dark"] .tx-note.is-error{color:#F87171}
   .tx-cmd kbd{display:none}
   .tx-grid{grid-template-columns:1fr}
   .tx-card{min-height:0}
-  .tx-modebar{display:flex;width:100%}
-  .tx-modebar button{flex:1;padding-left:6px;padding-right:6px}
 }
 @media(hover:none){.tx-card:hover{transform:none}}
 @media(prefers-reduced-motion:reduce){.tx-home *,.tx-home *::before,.tx-home *::after{transition:none!important;animation:none!important}}

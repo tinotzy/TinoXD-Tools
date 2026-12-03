@@ -7,8 +7,8 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 const introSelectors = [
   ".tx-topbar",
   ".tx-utility",
-  ".tx-modebar",
   ".tx-cats",
+  ".tx-group-head",
   ".comic-nav",
   ".comic-hero > *",
   ".comic-tabs",
