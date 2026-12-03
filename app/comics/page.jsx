@@ -88,7 +88,7 @@ export default function ComicsPage() {
     </div>
 
     {view === "library" && <>
-      <form className="comic-search" onSubmit={(e) => { e.preventDefault(); search(); }}><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Cari judul manga..." /><button disabled={loading}>Cari manga</button></form>
+      <form className="comic-search" onSubmit={(e) => { e.preventDefault(); search(); }}><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Cari judul manga..." aria-label="Cari judul manga" /><button disabled={loading}>Cari manga</button></form>
       <div className="comic-section-head"><div><h2>Jelajahi manga</h2><p>{query ? `Hasil pencarian untuk “${query}”` : "Pilihan dari katalog MangaDex"}</p></div><span>{manga.length} judul</span></div>
       {loading && manga.length === 0 && <SkeletonCards count={12} />}
       {error && <div className="comic-error">{error}</div>}

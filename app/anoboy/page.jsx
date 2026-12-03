@@ -85,7 +85,7 @@ export default function AnoboyPage() {
     </div>
 
     <form className="comic-search" onSubmit={(e) => { e.preventDefault(); runSearch(); }}>
-      <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Cari judul anime…" />
+      <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Cari judul anime…" aria-label="Cari judul anime" />
       <button disabled={loading}>Cari</button>
     </form>
 
