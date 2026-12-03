@@ -316,6 +316,34 @@ export async function GET(request) {
         headers: imageProxyHeaders(type, "public, s-maxage=3600, stale-while-revalidate=86400"),
       });
     }
+    if (action === "debug") {
+      // TEMPORARY diagnostic: reveal which containers hold episode links.
+      const markup = await html("/");
+      const $ = cheerio.load(markup);
+      const containers = {};
+      $("a[href]").each((_, el) => {
+        const href = absolute($(el).attr("href"));
+        if (!isEpisodeLink(href)) return;
+        const hasImg = $(el).find("img").length > 0;
+        const chain = [
+          $(el).parent().attr("class"),
+          $(el).parent().parent().attr("class"),
+          $(el).parent().parent().parent().attr("class"),
+        ].filter(Boolean).join(" < ");
+        const key = (hasImg ? "IMG " : "txt ") + (chain || "(tanpa class)");
+        containers[key] = (containers[key] || 0) + 1;
+      });
+      return json({
+        containers,
+        counts: {
+          home_index: $(".home_index").length,
+          column_content: $(".column-content").length,
+          article: $("article").length,
+          imgs: $("img").length,
+          aTitleImg: $("a[href][title]:has(img)").length,
+        },
+      });
+    }
     if (action === "home") {
       const rawPage = Number(params.get("page") || 1);
       const page = Number.isFinite(rawPage) ? Math.max(1, Math.min(50, Math.floor(rawPage))) : 1;
