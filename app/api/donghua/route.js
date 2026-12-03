@@ -18,11 +18,12 @@ export const maxDuration = 60; // rantai fallback (mirror + proxy) butuh waktu l
 // Parser murni ada di app/lib/donghua.js (teruji unit); file ini hanya lapisan
 // jaringan + validasi input + cache.
 //
-// Anichin memblokir IP datacenter Vercel (HTTP 403), jadi html() mencoba
-// berjenjang: domain utama → proxy publik (anichin.care bukan mirror —
-// hanya landing page redirect, terbukti dari verifikasi produksi).
-// Hop yang berhasil dicatat di lastVia dan disertakan sebagai field "via"
-// di respons JSON untuk diagnosis.
+// Anichin memblokir IP datacenter Vercel (HTTP 403) dan Cloudflare-nya
+// menantang proxy gratis, jadi html() mencoba berjenjang: domain utama →
+// scraping API ber-key (env, jika diset) → proxy publik gratis.
+// (anichin.care bukan mirror — hanya landing page redirect, terbukti dari
+// verifikasi produksi.) Hop yang berhasil dicatat di lastVia dan disertakan
+// sebagai field "via" di respons JSON untuk diagnosis.
 
 const CACHE = "public, s-maxage=300, stale-while-revalidate=600";
 const CACHE_LONG = "public, s-maxage=600, stale-while-revalidate=1800";
@@ -45,10 +46,27 @@ const headers = {
 };
 
 // Proxy GET publik (tanpa key) — hanya pernah dipanggil dengan URL anichin.*.
-const PROXIES = [
+const FREE_PROXIES = [
   { name: "allorigins", wrap: (u) => "https://api.allorigins.win/raw?url=" + encodeURIComponent(u) },
   { name: "codetabs", wrap: (u) => "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(u) },
 ];
+
+// Scraping API ber-key (env server-side, TIDAK pernah ke frontend) — jalur
+// andal melawan proteksi Cloudflare Anichin. Dukung salah satu:
+//   SCRAPE_DO_KEY           → https://api.scrape.do/?token=...&url=
+//   SCRAPERAPI_KEY          → https://api.scraperapi.com/?api_key=...&url=
+//   DONGHUA_PROXY_TEMPLATE  → template kustom berisi "{url}"
+function keyProxies() {
+  const out = [];
+  if (process.env.SCRAPE_DO_KEY)
+    out.push({ name: "scrape.do", wrap: (u) => `https://api.scrape.do/?token=${process.env.SCRAPE_DO_KEY}&url=` + encodeURIComponent(u) });
+  if (process.env.SCRAPERAPI_KEY)
+    out.push({ name: "scraperapi", wrap: (u) => `https://api.scraperapi.com/?api_key=${process.env.SCRAPERAPI_KEY}&url=` + encodeURIComponent(u) });
+  if (process.env.DONGHUA_PROXY_TEMPLATE?.includes("{url}"))
+    out.push({ name: "custom", wrap: (u) => process.env.DONGHUA_PROXY_TEMPLATE.replace("{url}", encodeURIComponent(u)) });
+  return out;
+}
+const PROXIES = [...keyProxies(), ...FREE_PROXIES];
 
 const json = (data, status = 200, cache = CACHE) =>
   Response.json(data, {
@@ -129,19 +147,41 @@ async function fetchImage(target) {
 }
 
 // ── Verifikasi negara untuk hasil filter/search ────────────────────────────
+// Setiap judul diverifikasi lewat field "Negara" di halaman serinya. Ini mahal
+// (1 fetch per judul), jadi hasilnya di-cache per instance serverless 24 jam
+// dan dibatasi maks 10 judul per permintaan — akurasi tetap di atas jumlah.
+const verifyCache = new Map(); // slug → { ok, ts }
+const VERIFY_TTL = 24 * 60 * 60 * 1000;
+
 async function verifyChina(items) {
+  const kept = [];
+  let skipped = 0;
+  const pending = [];
+  const now = Date.now();
+  for (const item of items.slice(0, 10)) {
+    const cached = verifyCache.get(item.slug);
+    if (cached && now - cached.ts < VERIFY_TTL) {
+      if (cached.ok) kept.push(item);
+      else skipped++;
+    } else {
+      pending.push(item);
+    }
+  }
   const results = await Promise.allSettled(
-    items.slice(0, 15).map(async (item) => {
+    pending.map(async (item) => {
       const pageHtml = await html("/" + item.slug + "/");
       const country = metaText(extractMeta(pageHtml), "negara", "country");
       return { item, ok: !!country && /china|tiongkok/i.test(country) };
     })
   );
-  const kept = [];
-  let skipped = 0;
   for (const r of results) {
-    if (r.status === "fulfilled" && r.value.ok) kept.push(r.value.item);
-    else skipped++;
+    if (r.status === "fulfilled" && r.value.ok) {
+      verifyCache.set(r.value.item.slug, { ok: true, ts: now });
+      kept.push(r.value.item);
+    } else {
+      if (r.status === "fulfilled") verifyCache.set(r.value.item.slug, { ok: false, ts: now });
+      skipped++;
+    }
   }
   return { kept, skipped };
 }
