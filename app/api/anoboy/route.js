@@ -114,7 +114,7 @@ export async function home(page = 1) {
   //    the UI still shows titles even when the card markup changes.
   if (!results.length) $("a[href]").each((_, el) => pushCard(el));
 
-  return { page, results };
+  return { page, results, marker: results.length ? "tier1" : "probe-TIER3-v1" };
 }
 
 export async function search(query, page = 1) {
