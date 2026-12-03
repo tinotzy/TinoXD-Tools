@@ -48,7 +48,7 @@ export function isSeriesUrl(url) {
   if (!slug) return false;
   if (/-episode-|subtitle-indonesia/i.test(slug)) return false;
   if (/^(anime|country|genres?|season|studio|network|author|tag|page|wp-|kategori|category)(\/|$)/i.test(slug)) return false;
-  if (/^(contact|dmca|disclaimer|privacy|about|faq|jadwal|jadwal-rilis|schedule|bookmark|daftar-donghua)$/i.test(slug)) return false;
+  if (/^(contact|dmca|disclaimer|privacy|privacy-policy-2|about|faq|jadwal|jadwal-rilis|schedule|bookmark|daftar-donghua|drop|riwayat-menonton|anichin-vip|anichin-cafe|az-lists)$/i.test(slug)) return false;
   return true;
 }
 
