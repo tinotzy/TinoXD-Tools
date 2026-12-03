@@ -86,13 +86,13 @@ export async function home(page = 1) {
   const results = [];
   const seen = new Set();
 
-  $(".container .home_index a, .home_index a").each((_, el) => {
+  const pushCard = (el) => {
     const $a = $(el);
     const url = absolute($a.attr("href"));
     if (!url || url.includes("/page/") || url.includes("jadwal") || url.endsWith("#")) return;
+    if (!isEpisodeLink(url) || AD_HOST.test(url)) return;
     const title = clean($a.attr("title")) || clean($a.text());
     if (!title || seen.has(url)) return;
-    if (AD_HOST.test(url)) return;
     const jam = clean($a.find(".jamup").text());
     results.push({
       title,
@@ -102,18 +102,17 @@ export async function home(page = 1) {
       date: url.replace(BASE + "/", "").split("/").slice(0, 2).join("/"),
     });
     seen.add(url);
-  });
+  };
 
-  if (!results.length) {
-    // Fallback: any dated episode link in the main content.
-    $("a[href]").each((_, el) => {
-      const url = absolute($(el).attr("href"));
-      const title = clean($(el).attr("title")) || clean($(el).text());
-      if (!url || !title || seen.has(url) || !isEpisodeLink(url) || AD_HOST.test(url)) return;
-      results.push({ title, url, image: firstImgSrc($, el), uploadedAt: "", date: "" });
-      seen.add(url);
-    });
-  }
+  // 1) Theme-dependent card container (present on search pages).
+  $(".container .home_index a, .home_index a").each((_, el) => pushCard(el));
+  // 2) Class-agnostic: cards are anchors with a title attribute wrapping an
+  //    <img> and a dated post URL. Schedule-table links have no image; ad
+  //    banners have no title and non-anoboy URLs, so both drop out naturally.
+  if (!results.length) $("a[href][title]:has(img)").each((_, el) => pushCard(el));
+  // 3) Last resort: any dated post link (e.g. the ONGOING schedule table), so
+  //    the UI still shows titles even when the card markup changes.
+  if (!results.length) $("a[href]").each((_, el) => pushCard(el));
 
   return { page, results };
 }
@@ -162,21 +161,32 @@ export async function detail(path) {
     absolute($("meta[property='og:image']").attr("content")) ||
     firstImgSrc($, $("body"));
 
-  const table = $("table").first();
-  const info = infoTable($, table);
+  // The page has several tables (schedule, nav); the info table is the one
+  // whose rows carry Judul/Episodes/Studio labels.
+  let info = {};
+  $("table").each((_, table) => {
+    const parsed = infoTable($, table);
+    if (parsed["judul"] || parsed["studio"] || parsed["episodes"]) {
+      info = { ...parsed, ...info };
+    }
+  });
 
-  // Synopsis: first substantial paragraph in the content column.
+  // Synopsis: first substantial paragraph that is not the upload notice or
+  // the boilerplate genre-explainer block at the bottom of the page.
   let synopsis = "";
   $(".column-three-fourth p, article p, .post-body p, .entry-content p").each((_, p) => {
+    if (synopsis) return;
     const t = clean($(p).text());
-    if (t.length > synopsis.length && !AD_HOST.test(t)) synopsis = t;
+    if (t.length < 120) return;
+    if (/di unggah oleh|terbit\s*:|selamat menyaksikan|anime bergenre|nonton anime|jadwal anime|subtitle indonesia/i.test(t)) return;
+    synopsis = t;
   });
 
-  const genres = [];
-  $("a[href*='/category/'], a[href^='/genre/'], .genres a, .genre a").each((_, el) => {
-    const g = clean($(el).text());
-    if (g && !genres.includes(g) && g.length < 30) genres.push(g);
-  });
+  // Genres come from the info table; the nav menu genre links are unreliable.
+  const genres = (info["genre"] || "")
+    .split(",")
+    .map((g) => clean(g))
+    .filter(Boolean);
 
   // Episode list: links inside the content that point to dated episode posts.
   const episodes = [];
@@ -216,39 +226,41 @@ export async function episode(path) {
 
   const title =
     clean($(".pagetitle h1").first().text()) || clean($("h1").first().text()) || clean($("title").text());
-  const image =
-    firstImgSrc($, $(".column-three-fourth")) ||
-    firstImgSrc($, $("article")) ||
-    absolute($("meta[property='og:image']").attr("content"));
-
-  // "Semua Episode" back-link to the parent anime detail page.
-  let animeUrl = "";
-  $("a[href]").each((_, el) => {
-    const href = absolute($(el).attr("href"));
-    const text = clean($(el).text());
-    if (isEpisodeLink(href) && /semua episode|season|all episode/i.test(text)) {
-      animeUrl = href;
-      return false;
-    }
+  // Real posters live under /img/upload/ or on Blogger image hosts; the theme's
+  // /img/*.jpg banners are ads, so never pick those.
+  const adImage = /\/img\/(?!upload\/)/i;
+  let image = "";
+  $(".column-three-fourth img, article img").each((_, el) => {
+    if (image) return;
+    const src = absolute($(el).attr("src") || $(el).attr("data-src"));
+    if (src && !src.startsWith("data:") && !adImage.test(src) && !AD_HOST.test(src)) image = src;
   });
-  if (!animeUrl) {
-    // Fallback: table row labelled "Semua Episode".
-    $("table tr").each((_, tr) => {
-      const cells = $(tr).find("td");
-      if (cells.length >= 2 && /semua episode/i.test(clean($(cells[0]).text()))) {
-        animeUrl = absolute($(cells[1]).find("a").attr("href"));
-        return false;
-      }
-    });
+  if (!image) {
+    const og = absolute($("meta[property='og:image']").attr("content"));
+    if (og && !adImage.test(og)) image = og;
   }
 
+  // Parent series page: the info table row labelled "Semua Episode".
+  let animeUrl = "";
+  $("table tr").each((_, tr) => {
+    if (animeUrl) return;
+    const cells = $(tr).find("td");
+    if (cells.length >= 2 && /semua episode/i.test(clean($(cells[0]).text()))) {
+      const href = absolute($(cells[1]).find("a").first().attr("href"));
+      if (href && /anoboy\.(at|app|to|me|id)\//.test(href)) animeUrl = href;
+    }
+  });
+
   // The real stream is injected by JS from a Blogger feed; the server HTML has
-  // no <iframe>. We collect any direct embed the theme left behind, plus the
-  // download mirror links as a fallback, but the playable source is the page.
+  // no playable <iframe> (only ad iframes like /uploads/adsbatch*.php). Keep
+  // any non-ad embed if one ever appears, otherwise the UI falls back to the
+  // "Tonton di anoBoy" button.
   const embeds = [];
   $("iframe[src], video source[src], video[src]").each((_, el) => {
     const src = absolute($(el).attr("src"));
-    if (src && /^https:/.test(src) && !AD_HOST.test(src)) embeds.push(src);
+    if (!src || !/^https:/.test(src)) return;
+    if (AD_HOST.test(src) || /ads|adsbatch|banner|popup|\/img\//i.test(src)) return;
+    embeds.push(src);
   });
 
   const downloads = [];
