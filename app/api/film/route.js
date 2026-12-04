@@ -134,16 +134,28 @@ async function resolveEpisodeKey(showSlug) {
 }
 
 // Susun URL stream HLS untuk ratingKey film/episode dari metadata VOD.
+// Dua host dicoba berurutan: vod.provider (utama) lalu metadata.provider (cadangan).
 async function vodStream(ratingKey, token, clientId) {
   const h = plexHeaders(token, clientId);
-  const res = await fetch(`https://vod.provider.plex.tv/library/metadata/${ratingKey}?includeAllStreams=1`, {
-    headers: h, signal: AbortSignal.timeout(15000),
-  });
-  if (!res.ok) {
-    if (res.status === 404) return { drm: false, error: "Judul ini tidak tersedia untuk streaming gratis di wilayah server." };
-    throw new Error(`VOD metadata HTTP ${res.status}`);
+  let data = null, lastStatus = 0;
+  for (const host of ["https://vod.provider.plex.tv", "https://metadata.provider.plex.tv"]) {
+    const res = await fetch(`${host}/library/metadata/${ratingKey}?includeAllStreams=1`, {
+      headers: h, signal: AbortSignal.timeout(15000),
+    });
+    lastStatus = res.status;
+    if (res.ok) {
+      try { data = await res.json(); } catch { data = null; }
+      if (data?.MediaContainer) break;
+      data = null;
+    } else if (res.status === 401 || res.status === 403) {
+      throw new Error(`VOD metadata HTTP ${res.status}`); // token bermasalah — coba ulang dengan token baru
+    }
+    // 404/error lain → coba host berikutnya.
   }
-  const data = await res.json();
+  if (!data) {
+    if (lastStatus === 404) return { drm: false, error: "Judul ini tidak tersedia untuk streaming gratis di wilayah server." };
+    throw new Error(`VOD metadata HTTP ${lastStatus || "gagal"}`);
+  }
   const md = data?.MediaContainer?.Metadata?.[0];
   const media = md?.Media || [];
   const isDrm = media.some((m) => m?.drm || m?.Part?.some((p) => p?.drm));
@@ -364,6 +376,18 @@ export async function GET(request) {
           "Access-Control-Allow-Origin": "*",
         },
       });
+    }
+
+    // ── Debug (diagnosis struktur HTML mentah; hanya prefix path tertentu) ─
+    if (action === "debug") {
+      const path = searchParams.get("path") || "";
+      if (!/^\/(on-demand\/category|movie|show|live-tv|search)[a-z0-9\-/=?&]*$/i.test(path)) {
+        return fail("Path debug tidak diizinkan.", 400);
+      }
+      const htmlText = await fetchHtml(PLEX_BASE + path);
+      const idx = htmlText.search(/\/(movie|show)\/[a-z0-9-]+/i);
+      const excerpt = idx >= 0 ? htmlText.slice(Math.max(0, idx - 200), idx + 1200) : htmlText.slice(0, 1200);
+      return json({ ok: true, via: lastVia, length: htmlText.length, excerpt }, 200, "no-store");
     }
 
     return fail("Aksi tidak dikenal.", 400);
