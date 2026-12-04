@@ -157,7 +157,9 @@ export async function GET(request) {
     if (action === "home") {
       const pageHtml = await html("/" + lang);
       const cards = parseCards(pageHtml).filter((c) => c.cover);
-      return json({ ok: true, hot: cards.slice(0, 18), via: lastVia, keyProxy: keyProxies().length > 0 });
+      // Debug: kirim sample HTML untuk investigasi
+      const debug = params.get("debug") === "1" ? { htmlSample: pageHtml.slice(0, 50000) } : {};
+      return json({ ok: true, hot: cards.slice(0, 18), via: lastVia, keyProxy: keyProxies().length > 0, ...debug });
     }
 
     if (action === "catalog") {
