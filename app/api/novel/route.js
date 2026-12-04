@@ -165,6 +165,7 @@ export async function GET(request) {
             imgCount: (pageHtml.match(/<img/gi) || []).length,
             cartoonPosterCount: (pageHtml.match(/cartoon-posters/gi) || []).length,
             contentIdCount: (pageHtml.match(/content_id/gi) || []).length,
+            hotCount: cards.length,
           }
         : {};
       return json({ ok: true, hot: cards.slice(0, 18), via: lastVia, keyProxy: keyProxies().length > 0, ...debug });
