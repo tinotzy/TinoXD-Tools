@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "next lint",
     "prebuild": "node scripts/validate-characters.mjs",
-    "validate:data": "node scripts/validate-characters.mjs", "test:donghua": "node scripts/test-donghua.mjs"
+    "validate:data": "node scripts/validate-characters.mjs",
+    "test:donghua": "node scripts/test-donghua.mjs",
+    "test:novel": "node scripts/test-novel.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",
