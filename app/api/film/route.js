@@ -114,14 +114,17 @@ const fail = (error, status = 502) => json({ ok: false, error }, status);
 // (AS) hanya disajikan live TV; halaman VOD tampil kosong. Langsung via
 // direct membuat parser menemukan 0 kartu. scrape.do diutamakan agar
 // katalog penuh terlihat.
-async function fetchHtml(target) {
+function hopList(target) {
   const hops = [];
   for (const p of keyProxies()) hops.push({ name: p.name, url: p.wrap(target), h: headers });
   for (const p of FREE_PROXIES) hops.push({ name: p.name, url: p.wrap(target), h: headers });
   hops.push({ name: "direct", url: target, h: headers }); // cadangan terakhir
+  return hops;
+}
 
+async function fetchHtml(target) {
   let lastErr = "Semua jalur gagal.";
-  for (const hop of hops) {
+  for (const hop of hopList(target)) {
     try {
       const res = await fetch(hop.url, { headers: hop.h, signal: AbortSignal.timeout(25000) });
       if (!res.ok) { lastErr = `${hop.name} HTTP ${res.status}`; continue; }
@@ -133,6 +136,32 @@ async function fetchHtml(target) {
       lastErr = `${hop.name}: ${e.message}`;
     }
   }
+  throw new Error(lastErr);
+}
+
+// Seperti fetchHtml, tetapi TIDAK berhenti di jalur pertama yang sukses:
+// jalur divalidasi dengan `count(html)`; jalur pertama dengan hasil > 0 yang
+// dipakai. Ini penting untuk halaman katalog — struktur HTML tiap proxy bisa
+// berbeda (render JS mengubah anchor), dan jalur yang "sukses" bisa saja
+// mengembalikan HTML yang tidak menghasilkan kartu. Bila semua jalur 0,
+// HTML sukses pertama dikembalikan sebagai cadangan.
+async function fetchHtmlBest(target, count) {
+  let lastErr = "Semua jalur gagal.";
+  let fallback = null, fallbackVia = "direct";
+  for (const hop of hopList(target)) {
+    try {
+      const res = await fetch(hop.url, { headers: hop.h, signal: AbortSignal.timeout(25000) });
+      if (!res.ok) { lastErr = `${hop.name} HTTP ${res.status}`; continue; }
+      const text = await res.text();
+      if (text.length < 3000) { lastErr = `${hop.name} respons terlalu pendek`; continue; }
+      const n = count(text);
+      if (n > 0) { lastVia = hop.name; return text; }
+      if (!fallback) { fallback = text; fallbackVia = hop.name; }
+    } catch (e) {
+      lastErr = `${hop.name}: ${e.message}`;
+    }
+  }
+  if (fallback) { lastVia = fallbackVia; return fallback; }
   throw new Error(lastErr);
 }
 
@@ -233,7 +262,7 @@ export async function GET(request) {
       const shelves = [];
       for (const id of picks) {
         try {
-          const html = await fetchHtml(`${PLEX_BASE}/on-demand/category/${id}`);
+          const html = await fetchHtmlBest(`${PLEX_BASE}/on-demand/category/${id}`, (h) => parseTitleCards(h).length);
           const items = parseTitleCards(html).slice(0, 12).map((it) => ({ ...it, poster: proxImg(it.poster) }));
           if (items.length) shelves.push({ id, name: (CATEGORIES.find(([c]) => c === id) || [])[1] || id, items });
         } catch { /* lewati kategori yang gagal */ }
@@ -245,7 +274,7 @@ export async function GET(request) {
     if (action === "category") {
       const id = (searchParams.get("id") || "action").toLowerCase();
       if (!/^[a-z-]{2,24}$/.test(id)) return fail("Kategori tidak valid.", 400);
-      const html = await fetchHtml(`${PLEX_BASE}/on-demand/category/${encodeURIComponent(id)}`);
+      const html = await fetchHtmlBest(`${PLEX_BASE}/on-demand/category/${encodeURIComponent(id)}`, (h) => parseTitleCards(h).length);
       const items = parseTitleCards(html).map((it) => ({ ...it, poster: proxImg(it.poster) }));
       let categories = parseCategories(html).filter((c) => c.id !== id && c.id !== "all");
       if (!categories.length) categories = CATEGORIES.map(([cid, name]) => ({ id: cid, name }));
@@ -256,7 +285,7 @@ export async function GET(request) {
     if (action === "search") {
       const q = (searchParams.get("q") || "").trim().slice(0, 80);
       if (!q) return fail("Kata kunci kosong.", 400);
-      const html = await fetchHtml(`${PLEX_BASE}/search?query=${encodeURIComponent(q)}`);
+      const html = await fetchHtmlBest(`${PLEX_BASE}/search?query=${encodeURIComponent(q)}`, (h) => parseSearch(h).length);
       const items = parseSearch(html)
         .filter((it) => it.type !== "person")
         .slice(0, 40)
@@ -292,7 +321,7 @@ export async function GET(request) {
     if (action === "live") {
       const cat = (searchParams.get("cat") || "featured").toLowerCase();
       if (!/^[a-z-]{2,24}$/.test(cat)) return fail("Kategori tidak valid.", 400);
-      const html = await fetchHtml(`${PLEX_BASE}/live-tv/category/${encodeURIComponent(cat)}`);
+      const html = await fetchHtmlBest(`${PLEX_BASE}/live-tv/category/${encodeURIComponent(cat)}`, (h) => parseLiveChannels(h).length);
       const channels = parseLiveChannels(html).map((c) => ({ ...c, logo: proxImg(c.logo) }));
       return ok({ cat, categories: LIVE_CATEGORIES.map(([id, name]) => ({ id, name })), channels }, {}, CACHE);
     }
