@@ -460,7 +460,7 @@ export async function GET(request) {
       for (const pat of [/The Babadook/i, /\/movie\//i]) {
         const i = htmlText.search(pat);
         if (i < 0) { out.push({ pat: String(pat), found: false }); continue; }
-        const ctx = htmlText.slice(Math.max(0, i - 1500), i + 300);
+        const ctx = htmlText.slice(Math.max(0, i - 400), i + 150);
         const li = ctx.lastIndexOf("<a");
         out.push({ pat: String(pat), found: true, anchor: li >= 0 ? ctx.slice(li) : ctx });
       }
