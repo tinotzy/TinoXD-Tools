@@ -152,6 +152,15 @@ t("hasil free terdeteksi dari caption", sr[1].free === true && sr[0].free === fa
 t("hasil show", sr[2].type === "show" && sr[2].slug === "samurai-jack");
 t("hasil person bertipe person (difilter di route)", sr[3].type === "person");
 
+// Single-quote attributes (HTML mentah Next.js bisa pakai kedua gaya).
+const SQ_HTML = `<body>
+<a href='/movie/dredd-2012' class='card'><img src='${IMG("https://metadata-static.plex.tv/1/g.jpg")}' alt='Dredd'/><span>Free</span></a>
+<a href='/show/heartland-2'><img src='${IMG("https://image.tmdb.org/x.jpg")}' alt='Heartland'/></a>
+</body>`;
+const sq = parseTitleCards(SQ_HTML);
+t("parseTitleCards mendukung single-quote attributes", sq.length === 2 && sq[0].title === "Dredd" && sq[1].slug === "heartland-2");
+t("year tidak menangkap angka dari size=large-1920", sq.every((c) => c.year !== "1920" && c.year === null));
+
 // ── parseLiveChannels ───────────────────────────────────────────────────────
 const LIVE_HTML = `
 <html><body>

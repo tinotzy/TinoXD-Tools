@@ -55,23 +55,23 @@ function typeFromHref(href) {
 //   <a href="/movie/xxx"><h? >Judul</h?> ... <img src="images.plex.tv/photo?...">
 export function parseTitleCards(html) {
   const out = [];
-  const re = /<a\s[^>]*href="\/(movie|show)\/([a-z0-9-]+)"[^>]*>([\s\S]*?)<\/a>/gi;
+  const re = /<a\s[^>]*href=["']\/(movie|show)\/([a-z0-9-]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
   let m;
   while ((m = re.exec(html)) !== null) {
     const [, type, slug, inner] = m;
-    // Lewati anchor yang merujuk sub-halaman (credits, season, dst — sudah difilter regex slug).
-    const imgMatch = inner.match(/<img\s[^>]*src="([^"]+)"/i);
-    const textMatch = inner.match(/alt="([^"]+)"/i) || inner.match(/<(?:h\d|strong|p|div|span)[^>]*>([^<]{2,120})<\/(?:h\d|strong|p|div|span)>/i);
+    const imgMatch = inner.match(/<img\s[^>]*src=["']([^"']+)["']/i);
+    const textMatch = inner.match(/alt=["']([^"']+)["']/i) || inner.match(/<(?:h\d|strong|p|div|span)[^>]*>([^<]{2,120})<\/(?:h\d|strong|p|div|span)>/i);
     const title = clean(textMatch?.[1] || "");
     if (!title) continue;
+    // Tahun dari teks judul/inner, BUKAN dari URL (hindari size=large-1920).
+    const year = (inner.replace(/<img[^>]*>/gi, "").match(/\b(19|20)\d{2}\b/) || [])[0] || null;
     out.push({
       id: `${type}/${slug}`,
       type, slug, title,
       poster: unwrapImage(imgMatch?.[1] || null),
-      year: (inner.match(/\b(19|20)\d{2}\b/) || [])[0] || null,
+      year,
     });
   }
-  // Dedup berdasar id.
   const seen = new Set();
   return out.filter((it) => (seen.has(it.id) ? false : (seen.add(it.id), true)));
 }
@@ -79,7 +79,7 @@ export function parseTitleCards(html) {
 // Daftar kategori VOD di halaman indeks /on-demand/category/all.
 export function parseCategories(html) {
   const out = [];
-  const re = /<a\s[^>]*href="\/on-demand\/category\/([a-z-]+)"[^>]*>([\s\S]*?)<\/a>/gi;
+  const re = /<a\s[^>]*href=["']\/on-demand\/category\/([a-z-]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
   let m;
   while ((m = re.exec(html)) !== null) {
     const name = clean(m[2]);
@@ -116,13 +116,13 @@ export function parseDetail(html, pageUrl = "") {
     if (p) synopsis = clean(p[1]);
   }
   if (!synopsis) {
-    const og = html.match(/<meta[^>]+(?:name|property)="(?:og:)?description"[^>]+content="([^"]+)"/i)
-      || html.match(/<meta[^>]+content="([^"]+)"[^>]+(?:name|property)="(?:og:)?description"/i);
+    const og = html.match(/<meta[^>]+(?:name|property)=["'](?:og:)?description["'][^>]+content=["']([^"']+)["']/i)
+      || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+(?:name|property)=["'](?:og:)?description["']/i);
     if (og) synopsis = clean(og[1]);
   }
 
   const genres = [];
-  const gre = /<a\s[^>]*href="\/on-demand\/category\/([a-z-]+)"[^>]*>([\s\S]*?)<\/a>/gi;
+  const gre = /<a\s[^>]*href=["']\/on-demand\/category\/([a-z-]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
   let gm;
   while ((gm = gre.exec(html)) !== null) {
     const name = clean(gm[2]);
@@ -133,7 +133,7 @@ export function parseDetail(html, pageUrl = "") {
   const directors = [];
   const dblock = html.match(/Directed by([\s\S]*?)(?:Cast of|<h2|$)/i);
   if (dblock) {
-    const dre = /<a\s[^>]*href="\/person\/([a-z0-9-]+)"[^>]*>([\s\S]*?)<\/a>/gi;
+    const dre = /<a\s[^>]*href=["']\/person\/([a-z0-9-]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
     let dm;
     while ((dm = dre.exec(dblock[1])) !== null) {
       const name = clean(dm[2]);
@@ -146,11 +146,11 @@ export function parseDetail(html, pageUrl = "") {
   const castIdx = html.search(/Cast of/i);
   if (castIdx >= 0) {
     const block = html.slice(castIdx, castIdx + 60000);
-    const cre = /<a\s[^>]*href="\/person\/([a-z0-9-]+)"[^>]*>([\s\S]*?)<\/a>/gi;
+    const cre = /<a\s[^>]*href=["']\/person\/([a-z0-9-]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
     let cm;
     while ((cm = cre.exec(block)) !== null && cast.length < 20) {
       const inner = cm[2];
-      const img = inner.match(/<img\s[^>]*src="([^"]+)"/i);
+      const img = inner.match(/<img\s[^>]*src=["']([^"']+)["']/i);
       const texts = [...inner.matchAll(/>([^<>{}]{2,60})</g)].map((t) => clean(t[1])).filter(Boolean);
       const name = texts[0] || null;
       const role = texts[1] || null;
@@ -160,20 +160,20 @@ export function parseDetail(html, pageUrl = "") {
   }
 
   const backdrop = unwrapImage(
-    (html.match(/<meta[^>]+property="og:image"[^>]+content="([^"]+)"/i) || [])[1] ||
-    (html.match(/<img[^>]+src="([^"]*images\.plex\.tv[^"]*)"/i) || [])[1] || null
+    (html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i) || [])[1] ||
+    (html.match(/<img[^>]+src=["']([^"']*images\.plex\.tv[^"']*)["']/i) || [])[1] || null
   );
 
   const free = /Watch Free/i.test(html);
 
   // Daftar season (halaman show).
   const seasons = [];
-  const sre = /<a\s[^>]*href="(\/show\/[a-z0-9-]+\/season\/\d+)"[^>]*>([\s\S]*?)<\/a>/gi;
+  const sre = /<a\s[^>]*href=["'](\/show\/[a-z0-9-]+\/season\/\d+)["'][^>]*>([\s\S]*?)<\/a>/gi;
   let sm;
   while ((sm = sre.exec(html)) !== null) {
     const num = Number(sm[1].match(/season\/(\d+)/)[1]);
     const inner = sm[2];
-    const img = inner.match(/<img\s[^>]*src="([^"]+)"/i);
+    const img = inner.match(/<img\s[^>]*src=["']([^"']+)["']/i);
     const name = clean((inner.match(/Season\s+\d+|[A-Z][^<>{}]{2,60}/i) || [])[0] || `Season ${num}`);
     const epCount = (inner.match(/(\d+)\s*Episodes?/i) || [])[1] || null;
     if (!seasons.some((s) => s.number === num))
@@ -193,11 +193,11 @@ export function parseDetail(html, pageUrl = "") {
 // Daftar episode dari halaman season SSR.
 export function parseEpisodes(html) {
   const out = [];
-  const re = /<a\s[^>]*href="(\/show\/([a-z0-9-]+)\/season\/(\d+)\/episode\/(\d+))"[^>]*>([\s\S]*?)<\/a>/gi;
+  const re = /<a\s[^>]*href=["'](\/show\/([a-z0-9-]+)\/season\/(\d+)\/episode\/(\d+))["'][^>]*>([\s\S]*?)<\/a>/gi;
   let m;
   while ((m = re.exec(html)) !== null) {
     const [, path, slug, season, number, inner] = m;
-    const img = inner.match(/<img\s[^>]*src="([^"]+)"/i);
+    const img = inner.match(/<img\s[^>]*src=["']([^"']+)["']/i);
     // Judul episode: teks pendek pertama setelah thumbnail; fallback pola E<num>.
     let title = null;
     const t = inner.match(/(?:E\d+[\s\S]{0,80}?)?(?:^|>)([A-Z][^<>{}]{2,80})(?:<|$)/);
@@ -223,12 +223,12 @@ export function parseEpisodes(html) {
 // Hasil pencarian SSR: anchor /movie|/show|/live-tv/channel|/person + caption "Judul{Tahun} • Movie/Show{Free On Demand}".
 export function parseSearch(html) {
   const out = [];
-  const re = /<a\s[^>]*href="\/(movie|show|person|live-tv\/channel)\/([a-z0-9-]+)"[^>]*>([\s\S]*?)<\/a>/gi;
+  const re = /<a\s[^>]*href=["']\/(movie|show|person|live-tv\/channel)\/([a-z0-9-]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
   let m;
   while ((m = re.exec(html)) !== null) {
     const [, p, slug, inner] = m;
     const type = typeFromHref(`/${p}/x`);
-    const img = inner.match(/<img\s[^>]*src="([^"]+)"/i);
+    const img = inner.match(/<img\s[^>]*src=["']([^"']+)["']/i);
     const caption = clean(inner).replace(/\s+/g, " ");
     const year = caption.match(/\b((?:19|20)\d{2})\b/)?.[1] || null;
     // Kind: kata "Movie"/"Show" bisa menempel dengan ketersediaan ("MovieFree On Demand").
@@ -264,12 +264,12 @@ export function parseSearch(html) {
 // Channel live TV dari halaman /live-tv/category/{slug} SSR.
 export function parseLiveChannels(html) {
   const out = [];
-  const re = /<a\s[^>]*href="\/live-tv\/channel\/([a-z0-9-]+)"[^>]*>([\s\S]*?)<\/a>/gi;
+  const re = /<a\s[^>]*href=["']\/live-tv\/channel\/([a-z0-9-]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
   let m;
   while ((m = re.exec(html)) !== null) {
     const [, slug, inner] = m;
-    const img = inner.match(/<img\s[^>]*src="([^"]+)"/i);
-    const alt = (inner.match(/alt="([^"]+)"/i) || [])[1];
+    const img = inner.match(/<img\s[^>]*src=["']([^"']+)["']/i);
+    const alt = (inner.match(/alt=["']([^"']+)["']/i) || [])[1];
     const text = clean(inner);
     // Program yang sedang tayang: teks setelah nama channel, mis. "NFL GameCenter Live84m left".
     const prog = text.match(/([A-Z][^•]{2,80}?)\s*(\d+[hm]\s*(?:\d+m)?\s*left|New\b)/i);
