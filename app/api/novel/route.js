@@ -158,7 +158,7 @@ export async function GET(request) {
       const pageHtml = await html("/" + lang);
       const cards = parseCards(pageHtml).filter((c) => c.cover);
       // Debug: kirim sample HTML untuk investigasi
-      const debug = params.get("debug") === "1" ? { htmlSample: pageHtml.slice(0, 50000) } : {};
+      const debug = params.get("debug") === "1" ? { htmlSample: pageHtml.slice(0, 200000) } : {};
       return json({ ok: true, hot: cards.slice(0, 18), via: lastVia, keyProxy: keyProxies().length > 0, ...debug });
     }
 
