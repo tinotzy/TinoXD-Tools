@@ -159,14 +159,23 @@ async function vodStream(ratingKey, token, clientId) {
   const md = data?.MediaContainer?.Metadata?.[0];
   const media = md?.Media || [];
   const isDrm = media.some((m) => m?.drm || m?.Part?.some((p) => p?.drm));
-  let url = null;
+  // Utamakan varian HLS (-hls.m3u8); varian DASH (-dash.mpd) umumnya punya
+  // padanan HLS dengan id part yang sama (terverifikasi di produksi).
+  let hlsKey = null, dashKey = null, anyKey = null;
   for (const m of media) {
     for (const p of m?.Part || []) {
-      if (p?.key) {
-        url = p.key.startsWith("http") ? p.key : `https://vod.provider.plex.tv${p.key}`;
-        if (!url.includes("X-Plex-Token=")) url += (url.includes("?") ? "&" : "?") + "X-Plex-Token=" + token;
-      }
+      const k = p?.key;
+      if (!k) continue;
+      anyKey = anyKey || k;
+      if (k.includes("-hls.m3u8")) hlsKey = hlsKey || k;
+      else if (k.includes("-dash.mpd")) dashKey = dashKey || k;
     }
+  }
+  let key = hlsKey || (dashKey ? dashKey.replace("-dash.mpd", "-hls.m3u8") : anyKey);
+  let url = null;
+  if (key) {
+    url = key.startsWith("http") ? key : `https://vod.provider.plex.tv${key}`;
+    if (!url.includes("X-Plex-Token=")) url += (url.includes("?") ? "&" : "?") + "X-Plex-Token=" + token;
   }
   return { drm: isDrm || !url, url, title: md?.title || null };
 }
@@ -347,8 +356,8 @@ export async function GET(request) {
       if (!raw) return new Response("Missing URL", { status: 400 });
       let target;
       try { target = new URL(raw); } catch { return new Response("Invalid URL", { status: 400 }); }
-      const allowed = (h) => h.endsWith(".plex.tv") && (h.includes("provider") || h.includes("vod") || h.includes("epg") || h.includes("media")) ||
-        h.endsWith(".plex.direct") || h.endsWith(".plex.tv");
+      const allowed = (h) =>
+        h.endsWith(".plex.tv") || h.endsWith(".plex.direct") || h.endsWith(".plexvideos.com");
       if (target.protocol !== "https:" || !allowed(target.hostname)) return new Response("Host not allowed", { status: 403 });
       const res = await fetch(target, {
         headers: { "User-Agent": headers["User-Agent"], Origin: "https://watch.plex.tv" },
@@ -357,13 +366,16 @@ export async function GET(request) {
       if (!res.ok) return new Response("Upstream stream error", { status: 502 });
       const ct = (res.headers.get("content-type") || "").toLowerCase();
       if (ct.includes("mpegurl") || target.pathname.endsWith(".m3u8")) {
-        // Tulis ulang URL relatif di playlist agar tetap lewat proxy.
+        // Tulis ulang URL relatif & atribut URI="..." agar tetap lewat proxy.
         const text = await res.text();
         const base = target.toString().slice(0, target.toString().lastIndexOf("/") + 1);
-        const rewritten = text.replace(/^(?!#)(.+)$/gm, (line) => {
-          const abs = /^https?:\/\//.test(line) ? line : new URL(line.trim(), base).toString();
+        const proxify = (u) => {
+          const abs = /^https?:\/\//.test(u) ? u : new URL(u.trim(), base).toString();
           return `/api/film?action=hls&url=${encodeURIComponent(abs)}`;
-        });
+        };
+        const rewritten = text
+          .replace(/URI="([^"]+)"/g, (_m, u) => `URI="${proxify(u)}"`)
+          .replace(/^(?!#)(.+)$/gm, (line) => proxify(line));
         return new Response(rewritten, {
           headers: { "Content-Type": "application/vnd.apple.mpegurl", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" },
         });
