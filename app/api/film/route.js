@@ -456,15 +456,13 @@ export async function GET(request) {
       const path = searchParams.get("path") || "/on-demand/category/horror";
       if (!/^\/(on-demand\/category|search)[a-z0-9\-\/=?&]*$/i.test(path)) return fail("Path tidak diizinkan.", 400);
       const htmlText = await fetchHtml(PLEX_BASE + path);
-      const out = [];
-      for (const pat of [/The Babadook/i, /\/movie\//i]) {
-        const i = htmlText.search(pat);
-        if (i < 0) { out.push({ pat: String(pat), found: false }); continue; }
-        const ctx = htmlText.slice(Math.max(0, i - 400), i + 150);
-        const li = ctx.lastIndexOf("<a");
-        out.push({ pat: String(pat), found: true, anchor: li >= 0 ? ctx.slice(li) : ctx });
-      }
-      return json({ ok: true, via: lastVia, length: htmlText.length, probes: out }, 200, "no-store");
+      // Pola yang sebenarnya ada di HTML (tanpa karakter < agar respons tak terpotong).
+      const absMatch = htmlText.match(/https:\/\/watch\.plex\.tv\/(?:movie|show)\/[a-z0-9-]+/i)?.[0] || null;
+      const relMatch = htmlText.match(/href=["']\/(?:movie|show)\/[a-z0-9-]+["']/i)?.[0] || null;
+      const escMatch = htmlText.match(/(\\+\/)(?:movie|show)(\\+\/)?[a-z0-9-]/i)?.[0] || null;
+      const wdMatch = htmlText.match(/[a-z0-9_-]{0,20}\/(?:movie|show)\/[a-z0-9-]+/i)?.[0] || null;
+      return json({ ok: true, via: lastVia, length: htmlText.length, absMatch, relMatch, escMatch, wdMatch,
+        titleCards: parseTitleCards(htmlText).length }, 200, "no-store");
     }
 
     // ── Debug per-jalur: via + jumlah kartu tiap hop (ungkap jalur terbaik) ─
