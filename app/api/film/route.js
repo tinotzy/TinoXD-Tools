@@ -386,8 +386,20 @@ export async function GET(request) {
       }
       const htmlText = await fetchHtml(PLEX_BASE + path);
       const idx = htmlText.search(/\/(movie|show)\/[a-z0-9-]+/i);
-      const excerpt = idx >= 0 ? htmlText.slice(Math.max(0, idx - 200), idx + 1200) : htmlText.slice(0, 1200);
-      return json({ ok: true, via: lastVia, length: htmlText.length, excerpt }, 200, "no-store");
+      const excerpt = idx >= 0 ? htmlText.slice(Math.max(0, idx - 300), idx + 1500) : htmlText.slice(0, 1500);
+      // Jalankan parser di sisi server agar terlihat hasilnya pada HTML asli.
+      const anchorProbe = htmlText.match(/<a\s[^>]{0,400}?\/(?:movie|show)\/[a-z0-9-]+[^>]{0,200}?>/i);
+      return json({
+        ok: true, via: lastVia, length: htmlText.length,
+        counts: {
+          titleCards: parseTitleCards(htmlText).length,
+          categories: parseCategories(htmlText).length,
+          liveChannels: parseLiveChannels(htmlText).length,
+          search: parseSearch(htmlText).length,
+        },
+        anchorProbe: anchorProbe?.[0] || null,
+        excerpt,
+      }, 200, "no-store");
     }
 
     return fail("Aksi tidak dikenal.", 400);
