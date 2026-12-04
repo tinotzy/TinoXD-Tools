@@ -9,5 +9,22 @@ export const metadata = {
 };
 
 export default function RootLayout({ children }) {
-  return <html lang="id"><body><ScrollMotion>{children}<ChannelInvite /><StatsTracker /></ScrollMotion></body></html>;
+  return (
+    <html lang="id">
+      <head>
+        <script
+          async
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1296410117789859"
+          crossOrigin="anonymous"
+        />
+      </head>
+      <body>
+        <ScrollMotion>
+          {children}
+          <ChannelInvite />
+          <StatsTracker />
+        </ScrollMotion>
+      </body>
+    </html>
+  );
 }
