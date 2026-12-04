@@ -13,7 +13,7 @@ import {
   Globe, Server, CircleDot, MonitorSmartphone, Gauge, CornerUpRight,
   Palette, Droplets, SwatchBook, Contrast,
   Files, Scissors, FileImage, FileOutput, FileSearch,
-  BookOpen, Library, BookOpenCheck, Clapperboard, CirclePlay, MonitorPlay, Swords, MonitorX,
+  BookOpen, Library, BookOpenCheck, BookMarked, Clapperboard, CirclePlay, MonitorPlay, Swords, MonitorX,
   Star, ArrowUpRight, Search, X, Sun, Moon,
 } from "lucide-react";
 import { trackUse } from "./lib/stats";
@@ -77,6 +77,7 @@ const tools = [
   ["Donghua Library", "Donghua", "Jelajahi katalog animasi Tiongkok.", Clapperboard, "ready"],
   ["Anime Library", "Anime", "Cari anime dan putar video resmi yang mendukung embed.", CirclePlay, "ready"],
   ["Anoboy", "Anime", "Nonton anime sub Indo dari anoBoy — jadwal, detail, dan mirror download.", MonitorPlay, "ready"],
+  ["Novel Library", "Novel", "Baca ribuan novel Indonesia & Inggris dari NovelToon — bab penuh, riwayat, dan bookmark.", BookMarked, "ready"],
   ["Death Battle", "Versus", "Arsip feats karakter fiksi berbasis bukti dan arena debat versus.", Swords, "ready"],
   ["Samehadaku", "Anime", "Layanan sedang dalam maintenance sementara.", MonitorX, "maintenance"],
 ];
@@ -84,11 +85,11 @@ const tools = [
 const CAT_LABEL = {
   Text: "Teks", Developer: "Pengembang", Image: "Gambar", PDF: "PDF", Generator: "Generator",
   Calculator: "Kalkulator", Internet: "Internet", Color: "Warna",
-  "Comic Reader": "Komik", Donghua: "Donghua", Anime: "Anime", Versus: "Versus",
+  "Comic Reader": "Komik", Donghua: "Donghua", Anime: "Anime", Versus: "Versus", Novel: "Novel",
 };
 const MODES = [
   { id: "produktivitas", label: "Produktivitas & Utilitas", cats: ["Text", "Developer", "Image", "PDF", "Generator", "Calculator", "Internet", "Color"] },
-  { id: "hiburan", label: "Hiburan & Media", cats: ["Comic Reader", "Donghua", "Anime", "Versus"] },
+  { id: "hiburan", label: "Hiburan & Media", cats: ["Comic Reader", "Donghua", "Anime", "Versus", "Novel"] },
 ];
 
 // ── Logika alat (tidak berubah) ───────────────────────────────────────────
@@ -259,6 +260,7 @@ export default function Home() {
     if (tool[1] === "Donghua") { window.location.href = "/donghua"; return; }
     if (tool[0] === "Samehadaku") { window.location.href = "/samehadaku"; return; }
     if (tool[0] === "Anoboy") { window.location.href = "/anoboy"; return; }
+    if (tool[1] === "Novel") { window.location.href = "/novel"; return; }
     if (tool[0] === "Death Battle") { window.location.href = "/versus"; return; }
     if (tool[1] === "Anime") { window.location.href = "/anime"; return; }
     setSelected(tool); setInput(""); setOutput(""); setError("");

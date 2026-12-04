@@ -274,3 +274,21 @@
   .vs-ability>div{grid-template-columns:1fr;gap:2px}
 }/* ── Donghua (Anichin) ──────────────────────────────────────────────────── */
 .dh-filters{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 18px}.dh-select{background:#151321;border:1px solid var(--line);border-radius:11px;padding:10px 12px;color:#fff;font-size:12px;outline:none}.dh-select:focus{border-color:#9b70ff88}.dh-apply{border:1px solid #a17aff66;background:#8d5cff22;color:#d8c7ff;border-radius:11px;padding:10px 16px;font-size:12px}.dh-note{font-size:12px;color:#c9b68a;border:1px solid #c9b68a33;background:#c9b68a0d;border-radius:10px;padding:10px 14px;margin:0 0 14px;line-height:1.6}.dh-schedule{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}.dh-day{border:1px solid var(--line);border-radius:13px;padding:14px 16px;background:#100f19}.dh-day h3{font-size:13px;color:#b99aff;margin:0 0 10px;letter-spacing:.5px}.dh-day ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}.dh-day button{background:none;border:0;color:#c6c0d4;font-size:12px;text-align:left;padding:4px 0;line-height:1.5}.dh-day button:hover{color:#fff}.dh-svip{font-size:12px;font-weight:800;color:#f5c544;border:1px solid #f5c54444;border-radius:5px;padding:0 5px;margin-right:6px}.dh-alt{font-size:12px;color:#918ba2;margin:0 0 12px;line-height:1.6}.dh-meta{margin:14px 0;border-top:1px solid var(--line)}.dh-meta-row{display:grid;grid-template-columns:130px 1fr;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:12px}.dh-meta-row span{color:#918ba2}.dh-meta-row strong{font-weight:500;color:#e8e3f5}.dh-unknown{color:#6d6880;font-style:italic;font-weight:400}.dh-downloads{margin-top:16px}.dh-downloads .donghua-stats{margin:8px 0 0}.dh-ep-active{border-color:#9b70ff77 !important}
+
+/* ── Novel reader (/novel) ────────────────────────────────────────────────── */
+.novel-reader-bar{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;background:#0e0f15ee;border-bottom:1px solid var(--line)}
+.novel-reader-tools{display:flex;align-items:center;gap:8px}
+.novel-reader-tools button{width:38px;height:34px;border:1px solid var(--line);background:#151321;color:#d8c7ff;border-radius:9px;font-size:13px;font-weight:700}
+.novel-reader-tools span{font-size:12px;color:var(--muted);min-width:22px;text-align:center}
+.novel-read{max-width:720px;margin:0 auto;padding:26px 0 30px}
+.novel-read .comic-kicker{display:block;margin-bottom:8px}
+.novel-read h1{font-size:clamp(24px,4vw,34px);letter-spacing:-.8px;line-height:1.25;margin:0 0 6px}
+.novel-subtitle{color:var(--muted);font-size:13px;margin:0 0 22px}
+.novel-para{line-height:1.95;color:#e6e3ef;margin:0 0 1.1em;text-align:justify;word-break:break-word}
+.novel-read .reader-controls{margin-top:26px}
+.novel-note{font-size:12px;color:var(--muted);margin-top:18px;line-height:1.6}
+.novel-note a{color:#c3a7ff}
+.novel-lang{display:inline-flex;gap:2px;border:1px solid var(--line);border-radius:9px;padding:2px;background:#151321}
+.novel-lang button{border:0;background:transparent;color:#aaa3b8;font-size:11px;font-weight:700;padding:5px 10px;border-radius:7px}
+.novel-lang button.active{background:#8d5cff22;color:#d8c7ff}
+@media(max-width:600px){.novel-read{padding:18px 0 22px}.novel-para{text-align:left;line-height:1.85}}
