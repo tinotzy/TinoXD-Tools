@@ -157,35 +157,7 @@ export async function GET(request) {
     if (action === "home") {
       const pageHtml = await html("/" + lang);
       const cards = parseCards(pageHtml).filter((c) => c.cover);
-      // Debug: kirim sample HTML untuk investigasi
-      const debug = params.get("debug") === "1"
-        ? {
-            htmlLength: pageHtml.length,
-            imgCount: (pageHtml.match(/<img/gi) || []).length,
-            cartoonPosterCount: (pageHtml.match(/cartoon-posters/gi) || []).length,
-            contentIdCount: (pageHtml.match(/content_id/gi) || []).length,
-            hotCount: cards.length,
-            // Debug: parsing manual tanpa cheerio
-            manualParse: (() => {
-              const anchors = pageHtml.match(/<a[^>]+href="([^"]*content_id=[^"]*)"[^>]*>([\s\S]*?)<\/a>/gi) || [];
-              const results = [];
-              for (const a of anchors.slice(0, 5)) {
-                const hrefMatch = a.match(/href="([^"]+)"/i);
-                const imgMatch = a.match(/<img[^>]+src="([^"]+)"[^>]*>/i);
-                const altMatch = a.match(/<img[^>]+alt="([^"]*)"[^>]*>/i);
-                if (hrefMatch) {
-                  results.push({
-                    href: hrefMatch[1].slice(0, 80),
-                    imgSrc: imgMatch ? imgMatch[1].slice(0, 80) : null,
-                    alt: altMatch ? altMatch[1].slice(0, 50) : null,
-                  });
-                }
-              }
-              return results;
-            })(),
-          }
-        : {};
-      return json({ ok: true, hot: cards.slice(0, 18), via: lastVia, keyProxy: keyProxies().length > 0, ...debug });
+      return json({ ok: true, hot: cards.slice(0, 18), via: lastVia, keyProxy: keyProxies().length > 0 });
     }
 
     if (action === "catalog") {
