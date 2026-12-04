@@ -161,14 +161,11 @@ export async function GET(request) {
       const debug = params.get("debug") === "1"
         ? {
             htmlLength: pageHtml.length,
+            htmlSample: pageHtml.slice(0, 200000),
             imgCount: (pageHtml.match(/<img/gi) || []).length,
             cartoonPosterCount: (pageHtml.match(/cartoon-posters/gi) || []).length,
             contentIdCount: (pageHtml.match(/content_id/gi) || []).length,
             hotCount: cards.length,
-            sampleAroundPoster: (() => {
-              const idx = pageHtml.indexOf("cartoon-posters");
-              return idx >= 0 ? pageHtml.slice(Math.max(0, idx - 200), idx + 200) : "not found";
-            })(),
           }
         : {};
       return json({ ok: true, hot: cards.slice(0, 18), via: lastVia, keyProxy: keyProxies().length > 0, ...debug });
