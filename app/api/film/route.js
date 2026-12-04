@@ -434,6 +434,9 @@ export async function GET(request) {
       const excerpt = idx >= 0 ? htmlText.slice(Math.max(0, idx - 300), idx + 1500) : htmlText.slice(0, 1500);
       // Jalankan parser di sisi server agar terlihat hasilnya pada HTML asli.
       const anchorProbe = htmlText.match(/<a\s[^>]{0,400}?\/(?:movie|show)\/[a-z0-9-]+[^>]{0,200}?>/i);
+      // Konteks penuh di sekitar judul film pertama (struktur anchor sebenarnya).
+      const tIdx = htmlText.search(/The Babadook|\/movie\//i);
+      const titleCtx = tIdx >= 0 ? htmlText.slice(Math.max(0, tIdx - 700), tIdx + 700) : null;
       return json({
         ok: true, via: lastVia, length: htmlText.length,
         counts: {
@@ -443,6 +446,7 @@ export async function GET(request) {
           search: parseSearch(htmlText).length,
         },
         anchorProbe: anchorProbe?.[0] || null,
+        titleCtx,
         excerpt,
       }, 200, "no-store");
     }
