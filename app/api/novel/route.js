@@ -185,7 +185,29 @@ export async function GET(request) {
       const q = clean(params.get("q")).slice(0, 80);
       if (!q) return json({ error: "Masukkan judul novel yang ingin dicari." }, 400);
       const pageHtml = await html(`/${lang}/search?keyword=` + encodeURIComponent(q));
-      return json({ ok: true, data: parseCards(pageHtml).slice(0, 24), via: lastVia, keyProxy: keyProxies().length > 0 });
+      // Search page punya struktur berbeda — parse dengan regex karena SSR
+      const matches = [...pageHtml.matchAll(/<a[^>]+href="(\/id|en\/[^"]+\?content_id=\d+)"[^>]*>[\s\S]*?<img[^>]+src="([^"]+)"[^>]*alt="([^"]*)"[^>]*>[\s\S]*?<\/a>/gi)];
+      const seen = new Set();
+      const data = [];
+      for (const m of matches) {
+        const info = parseNovelUrl("https://noveltoon.mobi" + m[1]);
+        if (!info || seen.has(info.contentId)) continue;
+        const cover = m[2] && !m[2].startsWith("data:") && /mangatoon\.mobi/i.test(m[2]) && !/editor-upload|official|icon|content_cover_default/i.test(m[2])
+          ? "/api/novel?action=image&url=" + encodeURIComponent(m[2])
+          : null;
+        if (!cover) continue;
+        seen.add(info.contentId);
+        data.push({
+          contentId: info.contentId,
+          slug: info.slug,
+          lang: info.lang,
+          title: clean(m[3]),
+          cover,
+          tags: [],
+          views: null,
+        });
+      }
+      return json({ ok: true, data: data.slice(0, 24), via: lastVia, keyProxy: keyProxies().length > 0 });
     }
 
     if (action === "detail") {
