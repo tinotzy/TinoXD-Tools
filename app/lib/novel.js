@@ -58,16 +58,31 @@ export function parseCards(pageHtml) {
     if (!info || (info.kind !== "series" && info.kind !== "detail")) return;
     if (seen.has(info.contentId)) return;
 
-    const img = a.find("img").first();
-    const rawCover = img.attr("src") || img.attr("data-src") || img.attr("data-original") || "";
-    const cover = rawCover && !rawCover.startsWith("data:") && /mangatoon\.mobi|noveltoon\.mobi/i.test(rawCover) && !/editor-upload|official|icon|content_cover_default/i.test(rawCover)
-      ? absolute(rawCover)
-      : null;
+    // Cari gambar cover: bisa di img pertama, atau di img dengan src cartoon-posters
+    // di dalam anchor yang sama (untuk menangani lazy-load SSR).
+    let cover = null;
+    a.find("img").each((_, imgEl) => {
+      if (cover) return;
+      const $img = $(imgEl);
+      const src = $img.attr("src") || $img.attr("data-src") || $img.attr("data-original") || "";
+      if (!src || src.startsWith("data:")) return;
+      if (!/mangatoon\.mobi|noveltoon\.mobi/i.test(src)) return;
+      if (/editor-upload|official|icon|content_cover_default/i.test(src)) return;
+      // Hanya ambil poster fiksi (cartoon-posters/fictions-posters/pictures_library)
+      if (!/cartoon-posters|fictions-posters|pictures_library/i.test(src)) return;
+      cover = absolute(src);
+    });
 
-    // Judul: alt gambar paling bisa diandalkan; lalu baris teks pertama.
+    // Judul: alt gambar yang BUKAN placeholder (placeholder = content_cover_default).
     const ownText = clean(a.text());
-    const alt = clean(img.attr("alt"));
-    let title = alt;
+    let title = null;
+    a.find("img").each((_, imgEl) => {
+      if (title) return;
+      const $img = $(imgEl);
+      const alt = clean($img.attr("alt"));
+      const src = $img.attr("src") || $img.attr("data-src") || $img.attr("data-original") || "";
+      if (alt && !/^noveltoon$/i.test(alt) && !/noveltoon banner/i.test(alt) && !/content_cover_default/i.test(src)) title = alt;
+    });
     if (!title && ownText) title = clean(ownText.split(/\||\//)[0]);
     // Buang banner promosi: judul generik, cover default, atau tanpa slug.
     if (!title || /^noveltoon$/i.test(title) || /noveltoon banner/i.test(title)) return;
