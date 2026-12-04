@@ -60,7 +60,7 @@ export function parseCards(pageHtml) {
 
     const img = a.find("img").first();
     const rawCover = img.attr("src") || img.attr("data-src") || "";
-    const cover = rawCover && !rawCover.startsWith("data:") && /mangatoon\.mobi|noveltoon\.mobi/i.test(rawCover) && !/editor-upload|official|icon/i.test(rawCover)
+    const cover = rawCover && !rawCover.startsWith("data:") && /mangatoon\.mobi|noveltoon\.mobi/i.test(rawCover) && !/editor-upload|official|icon|content_cover_default/i.test(rawCover)
       ? absolute(rawCover)
       : null;
 
@@ -69,13 +69,15 @@ export function parseCards(pageHtml) {
     const alt = clean(img.attr("alt"));
     let title = alt;
     if (!title && ownText) title = clean(ownText.split(/\||\//)[0]);
-    if (!title || /^noveltoon$/i.test(title)) return;
+    // Buang banner promosi: judul generik, cover default, atau tanpa slug.
+    if (!title || /^noveltoon$/i.test(title) || /noveltoon banner/i.test(title)) return;
+    if (!cover) return; // kartu tanpa cover asli = banner/placeholder
 
     // Konteks tambahan (tag & views) dari teks kartu/induk kecil.
     const ctx = clean(ownText || a.parent().text());
     const views = (ctx.match(/([\d.,]+\s?[KMB])\b/) || [])[1]?.replace(/\s/g, "") || null;
     const tagPart = ctx.replace(title, "");
-    const tags = tagPart.split(/\||\//).map(clean).filter((t) => t && t !== title && !/^[\d.,]+\s?[KMB]$/.test(t) && t.length < 40).slice(0, 8);
+    const tags = tagPart.split(/\||\//).map(clean).filter((t) => t && t !== title && !/^[\d.,]+\s?[KMB]$/.test(t) && t.length < 40 && !/^(novel|ebook|cerita|story|read)$/i.test(t)).slice(0, 8);
 
     seen.add(info.contentId);
     out.push({
@@ -135,6 +137,7 @@ export function parseDetail(pageHtml) {
     const src = $(el).attr("src") || $(el).attr("data-src") || "";
     if (!src || src.startsWith("data:")) return;
     if (!/mangatoon\.mobi\/(fictions-posters|cartoon-posters|pictures_library)/i.test(src)) return;
+    if (/content_cover_default/i.test(src)) return;
     cover = absolute(src);
   });
 
