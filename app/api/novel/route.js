@@ -165,11 +165,9 @@ export async function GET(request) {
             cartoonPosterCount: (pageHtml.match(/cartoon-posters/gi) || []).length,
             contentIdCount: (pageHtml.match(/content_id/gi) || []).length,
             hotCount: cards.length,
-            // Debug parser: cari anchor dengan content_id
-            anchorContentIdCount: (pageHtml.match(/<a[^>]+href="[^"]*content_id/gi) || []).length,
-            sampleAnchor: (() => {
-              const m = pageHtml.match(/<a[^>]+href="[^"]*content_id=[^"]*"[^>]*>/i);
-              return m ? m[0].slice(0, 300) : "not found";
+            sampleAroundPoster: (() => {
+              const idx = pageHtml.indexOf("cartoon-posters");
+              return idx >= 0 ? pageHtml.slice(Math.max(0, idx - 200), idx + 200) : "not found";
             })(),
           }
         : {};
