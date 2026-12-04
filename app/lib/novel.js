@@ -59,7 +59,7 @@ export function parseCards(pageHtml) {
     if (seen.has(info.contentId)) return;
 
     const img = a.find("img").first();
-    const rawCover = img.attr("src") || img.attr("data-src") || "";
+    const rawCover = img.attr("src") || img.attr("data-src") || img.attr("data-original") || "";
     const cover = rawCover && !rawCover.startsWith("data:") && /mangatoon\.mobi|noveltoon\.mobi/i.test(rawCover) && !/editor-upload|official|icon|content_cover_default/i.test(rawCover)
       ? absolute(rawCover)
       : null;
@@ -134,7 +134,7 @@ export function parseDetail(pageHtml) {
   let cover = null;
   $("img").each((_, el) => {
     if (cover) return;
-    const src = $(el).attr("src") || $(el).attr("data-src") || "";
+    const src = $(el).attr("src") || $(el).attr("data-src") || $(el).attr("data-original") || "";
     if (!src || src.startsWith("data:")) return;
     if (!/mangatoon\.mobi\/(fictions-posters|cartoon-posters|pictures_library)/i.test(src)) return;
     if (/content_cover_default/i.test(src)) return;
