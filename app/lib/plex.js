@@ -22,6 +22,10 @@ export const LIVE_CATEGORIES = [
   ["en-espanol", "Bahasa Spanyol"], ["global", "Global"], ["bingeworthy", "Maraton"],
 ];
 
+// Terkadang anchor pembungkus kartu dirender dengan garis miring yang di-escape
+// (\\/) oleh Next.js/React setelah hidrasi. Normalisasi dulu agar pola cocok.
+const normalize = (html) => String(html || "").replace(/\\\//g, "/");
+
 const clean = (s) =>
   String(s || "")
     .replace(/<[^>]+>/g, " ")
@@ -68,6 +72,7 @@ function typeFromHref(href) {
 //   a) anchor teks polos:  <a href="/movie/x">Judul (2012)</a>
 //   b) anchor kartu gambar: <a href="/movie/x"><img …><span>Judul</span><span>Free</span></a>
 export function parseTitleCards(html) {
+  html = normalize(html);
   const out = [];
   const re = /<a\s[^>]*href=["'](?:https?:[\/\\]+watch\.plex\.tv)?[\/\\]+(movie|show)[\/\\]+([a-z0-9-]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
   let m;
@@ -116,6 +121,7 @@ export function parseTitleCards(html) {
 
 // Daftar kategori VOD di halaman indeks /on-demand/category/all.
 export function parseCategories(html) {
+  html = normalize(html);
   const out = [];
   const re = /<a\s[^>]*href=["'](?:https?:[\/\\]+watch\.plex\.tv)?[\/\\]+on-demand[\/\\]+category[\/\\]+([a-z-]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
   let m;
@@ -243,6 +249,7 @@ export function parseDetail(html, pageUrl = "") {
 
 // Daftar episode dari halaman season SSR.
 export function parseEpisodes(html) {
+  html = normalize(html);
   const out = [];
   const re = /<a\s[^>]*href=["'](?:https?:\/\/watch\.plex\.tv)?(\/show\/([a-z0-9-]+)\/season\/(\d+)\/episode\/(\d+))["'][^>]*>([\s\S]*?)<\/a>/gi;
   let m;
@@ -273,6 +280,7 @@ export function parseEpisodes(html) {
 
 // Hasil pencarian SSR: anchor /movie|/show|/live-tv/channel|/person + caption "Judul{Tahun} • Movie/Show{Free On Demand}".
 export function parseSearch(html) {
+  html = normalize(html);
   const out = [];
   const re = /<a\s[^>]*href=["'](?:https?:[\/\\]+watch\.plex\.tv)?[\/\\]+(movie|show|person|live-tv\/channel)[\/\\]+([a-z0-9-]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
   let m;

@@ -499,8 +499,10 @@ export async function GET(request) {
       if (!/^\/(on-demand\/category|search)[a-z0-9\-\/=?&]*$/i.test(path)) return fail("Path tidak diizinkan.", 400);
       const htmlText = await fetchHtml(PLEX_BASE + path);
       const i = htmlText.search(/\/movie\/[a-z0-9-]+/i);
-      const ctx = i >= 0 ? htmlText.slice(Math.max(0, i - 250), i + 250) : "";
-      return json({ ok: true, via: lastVia, b64: Buffer.from(ctx, "utf-8").toString("base64"), titleCards: parseTitleCards(htmlText).length }, 200, "no-store");
+      const ctx = i >= 0 ? htmlText.slice(Math.max(0, i - 400), i + 200) : "";
+      // Juga uji pola anchor generik (tag pembuka apa pun) di sekitar anchor.
+      const anyTag = /<[a-z]+[^>]*\/movie\/[a-z0-9-]+/i.exec(htmlText)?.[0] || null;
+      return json({ ok: true, via: lastVia, anyTag, b64: Buffer.from(ctx, "utf-8").toString("base64"), titleCards: parseTitleCards(htmlText).length }, 200, "no-store");
     }
 
     return fail("Aksi tidak dikenal.", 400);
