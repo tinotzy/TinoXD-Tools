@@ -185,6 +185,15 @@ export async function GET(request) {
       const q = clean(params.get("q")).slice(0, 80);
       if (!q) return json({ error: "Masukkan judul novel yang ingin dicari." }, 400);
       const pageHtml = await html(`/${lang}/search?keyword=` + encodeURIComponent(q));
+      // Diagnosis sementara: &debug=1 mengembalikan excerpt HTML mentah.
+      if (params.get("debug") === "1") {
+        const idx = pageHtml.indexOf("content_id=");
+        return json({
+          ok: true, via: lastVia, length: pageHtml.length, idx,
+          excerpt: idx >= 0 ? pageHtml.slice(Math.max(0, idx - 400), idx + 1000) : pageHtml.slice(0, 1000),
+          probe: (pageHtml.match(/<a[^>]{0,300}content_id=\d+[^>]{0,100}>/i) || [null])[0],
+        }, 200, "no-store");
+      }
       // Search page punya struktur berbeda — parse dengan regex karena SSR.
       // Kelompok bahasa harus menangkap /id/ dan /en/ dengan leading slash bersama.
       const matches = [...pageHtml.matchAll(/<a[^>]+href=["'](\/(?:id|en)\/[^"']+\?content_id=\d+)["'][^>]*>[\s\S]*?<img[^>]+src=["']([^"']+)["'][^>]*alt=["']([^"']*)["'][^>]*>[\s\S]*?<\/a>/gi)];
