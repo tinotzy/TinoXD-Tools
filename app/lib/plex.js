@@ -69,7 +69,7 @@ function typeFromHref(href) {
 //   b) anchor kartu gambar: <a href="/movie/x"><img …><span>Judul</span><span>Free</span></a>
 export function parseTitleCards(html) {
   const out = [];
-  const re = /<a\s[^>]*href=["'](?:https?:\/\/watch\.plex\.tv)?\/(movie|show)\/([a-z0-9-]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  const re = /<a\s[^>]*href=["'](?:https?:[\/\\]+watch\.plex\.tv)?[\/\\]+(movie|show)[\/\\]+([a-z0-9-]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
   let m;
   while ((m = re.exec(html)) !== null) {
     const [, type, slug, inner] = m;
@@ -117,7 +117,7 @@ export function parseTitleCards(html) {
 // Daftar kategori VOD di halaman indeks /on-demand/category/all.
 export function parseCategories(html) {
   const out = [];
-  const re = /<a\s[^>]*href=["'](?:https?:\/\/watch\.plex\.tv)?\/on-demand\/category\/([a-z-]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  const re = /<a\s[^>]*href=["'](?:https?:[\/\\]+watch\.plex\.tv)?[\/\\]+on-demand[\/\\]+category[\/\\]+([a-z-]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
   let m;
   while ((m = re.exec(html)) !== null) {
     const name = clean(m[2]);
@@ -172,7 +172,7 @@ export function parseDetail(html, pageUrl = "") {
   }
 
   const genres = [];
-  const gre = /<a\s[^>]*href=["'](?:https?:\/\/watch\.plex\.tv)?\/on-demand\/category\/([a-z-]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  const gre = /<a\s[^>]*href=["'](?:https?:[\/\\]+watch\.plex\.tv)?[\/\\]+on-demand[\/\\]+category[\/\\]+([a-z-]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
   let gm;
   // Genre judul ada di blok header (dekat judul); nav kategori di footer diabaikan.
   while ((gm = gre.exec(header)) !== null) {
@@ -184,7 +184,7 @@ export function parseDetail(html, pageUrl = "") {
   const directors = [];
   const dblock = html.match(/Directed by([\s\S]*?)(?:Cast of|<h2|$)/i);
   if (dblock) {
-    const dre = /<a\s[^>]*href=["'](?:https?:\/\/watch\.plex\.tv)?\/person\/([a-z0-9-]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+    const dre = /<a\s[^>]*href=["'](?:https?:[\/\\]+watch\.plex\.tv)?[\/\\]+person[\/\\]+([a-z0-9-]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
     let dm;
     while ((dm = dre.exec(dblock[1])) !== null) {
       const name = clean(dm[2]);
@@ -197,7 +197,7 @@ export function parseDetail(html, pageUrl = "") {
   const castIdx = html.search(/Cast of/i);
   if (castIdx >= 0) {
     const block = html.slice(castIdx, castIdx + 60000);
-    const cre = /<a\s[^>]*href=["'](?:https?:\/\/watch\.plex\.tv)?\/person\/([a-z0-9-]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+    const cre = /<a\s[^>]*href=["'](?:https?:[\/\\]+watch\.plex\.tv)?[\/\\]+person[\/\\]+([a-z0-9-]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
     let cm;
     while ((cm = cre.exec(block)) !== null && cast.length < 20) {
       const inner = cm[2];
@@ -274,7 +274,7 @@ export function parseEpisodes(html) {
 // Hasil pencarian SSR: anchor /movie|/show|/live-tv/channel|/person + caption "Judul{Tahun} • Movie/Show{Free On Demand}".
 export function parseSearch(html) {
   const out = [];
-  const re = /<a\s[^>]*href=["'](?:https?:\/\/watch\.plex\.tv)?\/(movie|show|person|live-tv\/channel)\/([a-z0-9-]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  const re = /<a\s[^>]*href=["'](?:https?:[\/\\]+watch\.plex\.tv)?[\/\\]+(movie|show|person|live-tv\/channel)[\/\\]+([a-z0-9-]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
   let m;
   while ((m = re.exec(html)) !== null) {
     const [, p, slug, inner] = m;
@@ -326,7 +326,7 @@ export function parseSearch(html) {
 }
 export function parseLiveChannels(html) {
   const out = [];
-  const re = /<a\s[^>]*href=["'](?:https?:\/\/watch\.plex\.tv)?\/live-tv\/channel\/([a-z0-9-]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  const re = /<a\s[^>]*href=["'](?:https?:[\/\\]+watch\.plex\.tv)?[\/\\]+live-tv[\/\\]+channel[\/\\]+([a-z0-9-]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
   let m;
   while ((m = re.exec(html)) !== null) {
     const [, slug, inner] = m;

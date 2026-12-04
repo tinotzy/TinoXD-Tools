@@ -87,10 +87,12 @@ function keyProxies() {
   if (process.env.SCRAPE_DO_KEY)
     out.push({
       name: "scrape.do",
-      // render=true memuat JS (Next.js) sehingga SSR penuh; geoCode=us menjangkau katalog terluas.
+      // TANPA render=true: SSR statis Plex sudah memuat katalog dengan URL
+      // relatif (/movie/slug) yang cocok dengan parser; render JS malah
+      // mengubah struktur & membuat URL absolut yang tidak ter-parse.
       wrap: (u) =>
         `https://api.scrape.do/?token=${process.env.SCRAPE_DO_KEY}&url=` + encodeURIComponent(u) +
-        `&render=true&geoCode=us`,
+        `&geoCode=us`,
     });
   if (process.env.SCRAPERAPI_KEY)
     out.push({ name: "scraperapi", wrap: (u) => `https://api.scraperapi.com/?api_key=${process.env.SCRAPERAPI_KEY}&url=` + encodeURIComponent(u) });
