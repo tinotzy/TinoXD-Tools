@@ -136,10 +136,22 @@ export function parseDetail(html, pageUrl = "") {
   const h1 = clean((html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || [])[1] || "");
   const title = h1.replace(/^Watch\s+/i, "").replace(/\s*\(\d{4}\)\s*$/, "").trim();
 
-  const year = (html.match(/<a[^>]*href="\/(?:movie|show)\/[^"]*"[^>]*>[\s\S]*?<\/a>[\s\S]*?\b((?:19|20)\d{2})\b/) || [])[1]
-    || (pageUrl.match(/-((?:19|20)\d{2})(?:-\d+)?\/?$/) || [])[1] || null;
+  // Batasi ekstraksi tahun/durasi/rating/genre ke blok header sekitar </h1>
+  // (elemen meta judul berada di sana); hindari false-positive seperti
+  // size=large-1920 pada URL gambar di seluruh dokumen.
+  const h1Idx = html.search(/<\/h1>/i);
+  // Header meta = dari sedikit sebelum </h1> sampai sebelum synopsis/tombol
+  // "Share This"/"Watch Free" — di situlah tahun, durasi, rating & genre judul
+  // berada; footer/nav kategori sengaja dipotong.
+  let header = h1Idx >= 0 ? html.slice(Math.max(0, h1Idx - 800), h1Idx + 3000) : html.slice(0, 4000);
+  const cutIdx = header.search(/Share This (Movie|Show|Season|Episode)/i);
+  if (cutIdx >= 0) header = header.slice(0, cutIdx);
 
-  const duration = (html.match(/\b(\d{1,2}h(?:\s?\d{1,2}m)?|\d{1,3}m)\b/) || [])[1] || null;
+  // Tahun paling andal dari slug URL (mis. /movie/seven-samurai-1954 -> 1954).
+  const year = (pageUrl.match(/-((?:19|20)\d{2})(?:-\d+)?\/?$/) || [])[1]
+    || (header.match(/\b((?:19|20)\d{2})\b/) || [])[1] || null;
+
+  const duration = (header.match(/\b(\d{1,2}h(?:\s?\d{1,2}m)?|\d{1,3}m)\b/) || [])[1] || null;
   const contentRating = clean((html.match(/\b(TV-(?:Y7?|14|PG|MA)|G|PG-?13?|R|NC-17|Not Rated)\b/) || [])[1] || "") || null;
 
   const rating = (html.match(/<span[^>]*>(\d(?:\.\d)?)<\/span>\s*<span[^>]*>[\d\s%]*<\/span>/i) || [])[1]
@@ -162,7 +174,8 @@ export function parseDetail(html, pageUrl = "") {
   const genres = [];
   const gre = /<a\s[^>]*href=["'](?:https?:\/\/watch\.plex\.tv)?\/on-demand\/category\/([a-z-]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
   let gm;
-  while ((gm = gre.exec(html)) !== null) {
+  // Genre judul ada di blok header (dekat judul); nav kategori di footer diabaikan.
+  while ((gm = gre.exec(header)) !== null) {
     const name = clean(gm[2]);
     if (name && !genres.includes(name)) genres.push(name);
   }
