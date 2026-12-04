@@ -85,7 +85,13 @@ const FREE_PROXIES = [
 function keyProxies() {
   const out = [];
   if (process.env.SCRAPE_DO_KEY)
-    out.push({ name: "scrape.do", wrap: (u) => `https://api.scrape.do/?token=${process.env.SCRAPE_DO_KEY}&url=` + encodeURIComponent(u) });
+    out.push({
+      name: "scrape.do",
+      // render=true memuat JS (Next.js) sehingga SSR penuh; geoCode=us menjangkau katalog terluas.
+      wrap: (u) =>
+        `https://api.scrape.do/?token=${process.env.SCRAPE_DO_KEY}&url=` + encodeURIComponent(u) +
+        `&render=true&geoCode=us`,
+    });
   if (process.env.SCRAPERAPI_KEY)
     out.push({ name: "scraperapi", wrap: (u) => `https://api.scraperapi.com/?api_key=${process.env.SCRAPERAPI_KEY}&url=` + encodeURIComponent(u) });
   return out;
@@ -101,15 +107,21 @@ const ok = (data, extra = {}, cache = CACHE) => json({ ok: true, via: lastVia, d
 const fail = (error, status = 502) => json({ ok: false, error }, status);
 
 // Fetch HTML watch.plex.tv dengan jalur berjenjang.
+// PENTING: coba scraping API ber-key (geo luas + render) SEBELUM direct,
+// karena Plex menyaring katalog VOD berdasarkan geo — IP datacenter Vercel
+// (AS) hanya disajikan live TV; halaman VOD tampil kosong. Langsung via
+// direct membuat parser menemukan 0 kartu. scrape.do diutamakan agar
+// katalog penuh terlihat.
 async function fetchHtml(target) {
-  const hops = [{ name: "direct", url: target, h: headers }];
+  const hops = [];
   for (const p of keyProxies()) hops.push({ name: p.name, url: p.wrap(target), h: headers });
   for (const p of FREE_PROXIES) hops.push({ name: p.name, url: p.wrap(target), h: headers });
+  hops.push({ name: "direct", url: target, h: headers }); // cadangan terakhir
 
   let lastErr = "Semua jalur gagal.";
   for (const hop of hops) {
     try {
-      const res = await fetch(hop.url, { headers: hop.h, signal: AbortSignal.timeout(20000) });
+      const res = await fetch(hop.url, { headers: hop.h, signal: AbortSignal.timeout(25000) });
       if (!res.ok) { lastErr = `${hop.name} HTTP ${res.status}`; continue; }
       const text = await res.text();
       if (text.length < 3000) { lastErr = `${hop.name} respons terlalu pendek`; continue; }
