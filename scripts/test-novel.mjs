@@ -74,10 +74,10 @@ t("absolute: relatif → absolut", absolute("/id/x?content_id=1") === NOVEL_BASE
 
 // ── Kartu katalog ──────────────────────────────────────────────────────────
 const cards = parseCards(CATALOG_HTML);
-t("katalog: 3 kartu (dedupe contentId)", cards.length === 3);
+t("katalog: 2 kartu (dedupe + buang banner)", cards.length === 2);
 t("katalog: judul dari alt", cards[0].title === "Batal Cerai, Saatnya Mengubah Takdir");
-t("katalog: cover lewat proxy", cards.every((c) => c.cover === null || c.cover.startsWith("/api/novel?action=image&url=")));
-t("katalog: cover banner editor-upload ditolak", cards.find((c) => c.contentId === "2127097")?.cover === null);
+t("katalog: cover lewat proxy", cards.every((c) => c.cover.startsWith("/api/novel?action=image&url=")));
+t("katalog: banner tanpa cover asli dibuang", !cards.some((c) => c.contentId === "2127097"));
 t("katalog: views terbaca", cards[0].views === "631.7K");
 t("katalog: tags terbaca", cards[0].tags.includes("Mengubah Takdir"));
 t("katalog: iklan itoon tidak ikut", !cards.some((c) => /iklan/i.test(c.title)));
