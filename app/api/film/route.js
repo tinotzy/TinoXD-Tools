@@ -500,9 +500,15 @@ export async function GET(request) {
       const htmlText = await fetchHtml(PLEX_BASE + path);
       const i = htmlText.search(/\/movie\/[a-z0-9-]+/i);
       const ctx = i >= 0 ? htmlText.slice(Math.max(0, i - 400), i + 200) : "";
-      const anyTag = /<[a-z]+[^>]*\/movie\/[a-z0-9-]+/i.exec(htmlText)?.[0] || null;
-      return json({ ok: true, via: lastVia, b64: Buffer.from(ctx, "utf-8").toString("base64"),
-        anyTagB64: anyTag ? Buffer.from(anyTag, "utf-8").toString("base64") : null,
+      // Diagnosis karakter demi karakter di sekitar anchor: adakah <a dan href?
+      const back = htmlText.slice(Math.max(0, i - 600), i + 60);
+      const diag = {
+        hasLtA: /<a[\s>]/i.test(back), hasHref: /href/i.test(back),
+        lastLtAIdx: back.toLowerCase().lastIndexOf("<a"),
+        // 80 char tepat sebelum "/movie" (di-base64 agar tak terpotong).
+        before80: Buffer.from(htmlText.slice(Math.max(0, i - 80), i), "utf-8").toString("base64"),
+      };
+      return json({ ok: true, via: lastVia, diag, b64: Buffer.from(ctx, "utf-8").toString("base64"),
         titleCards: parseTitleCards(htmlText).length }, 200, "no-store");
     }
 
