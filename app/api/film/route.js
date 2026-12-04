@@ -447,6 +447,32 @@ export async function GET(request) {
       }, 200, "no-store");
     }
 
+    // ── Debug per-jalur: via + jumlah kartu tiap hop (ungkap jalur terbaik) ─
+    if (action === "debug-hops") {
+      const path = searchParams.get("path") || "/on-demand/category/horror";
+      if (!/^\/(on-demand\/category|search)[a-z0-9\-\/=?&]*$/i.test(path)) return fail("Path tidak diizinkan.", 400);
+      const target = PLEX_BASE + path;
+      const hops = [];
+      for (const p of keyProxies()) hops.push({ name: p.name, url: p.wrap(target), h: headers });
+      for (const p of FREE_PROXIES) hops.push({ name: p.name, url: p.wrap(target), h: headers });
+      hops.push({ name: "direct", url: target, h: headers });
+      const results = [];
+      for (const hop of hops) {
+        try {
+          const res = await fetch(hop.url, { headers: hop.h, signal: AbortSignal.timeout(25000) });
+          const text = res.ok ? await res.text() : "";
+          results.push({
+            hop: hop.name, status: res.status, length: text.length,
+            titleCards: text ? parseTitleCards(text).length : 0,
+            anchorProbe: text ? (text.match(/<a\s[^>]{0,400}?\/(?:movie|show)\/[a-z0-9-]+[^>]{0,200}?>/i)?.[0] || null) : null,
+          });
+        } catch (e) {
+          results.push({ hop: hop.name, error: e.message });
+        }
+      }
+      return json({ ok: true, results }, 200, "no-store");
+    }
+
     return fail("Aksi tidak dikenal.", 400);
   } catch (e) {
     return fail(e.message || "Gagal memuat data.");
