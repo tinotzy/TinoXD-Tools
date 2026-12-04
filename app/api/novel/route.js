@@ -165,19 +165,23 @@ export async function GET(request) {
             cartoonPosterCount: (pageHtml.match(/cartoon-posters/gi) || []).length,
             contentIdCount: (pageHtml.match(/content_id/gi) || []).length,
             hotCount: cards.length,
-            // Debug parser: cari anchor dengan content_id
-            anchorContentIdCount: (pageHtml.match(/<a[^>]+href="[^"]*content_id/gi) || []).length,
-            sampleAnchor: (() => {
-              const m = pageHtml.match(/<a[^>]+href="[^"]*content_id=[^"]*"[^>]*>/i);
-              return m ? m[0].slice(0, 300) : "not found";
-            })(),
-            // Debug cheerio: hitung anchor yang ter-parse
-            cheerioAnchorCount: (() => {
-              const cheerio = require("cheerio");
-              const $ = cheerio.load(pageHtml);
-              let count = 0;
-              $("a[href]").each(() => { count++; });
-              return count;
+            // Debug: parsing manual tanpa cheerio
+            manualParse: (() => {
+              const anchors = pageHtml.match(/<a[^>]+href="([^"]*content_id=[^"]*)"[^>]*>([\s\S]*?)<\/a>/gi) || [];
+              const results = [];
+              for (const a of anchors.slice(0, 5)) {
+                const hrefMatch = a.match(/href="([^"]+)"/i);
+                const imgMatch = a.match(/<img[^>]+src="([^"]+)"[^>]*>/i);
+                const altMatch = a.match(/<img[^>]+alt="([^"]*)"[^>]*>/i);
+                if (hrefMatch) {
+                  results.push({
+                    href: hrefMatch[1].slice(0, 80),
+                    imgSrc: imgMatch ? imgMatch[1].slice(0, 80) : null,
+                    alt: altMatch ? altMatch[1].slice(0, 50) : null,
+                  });
+                }
+              }
+              return results;
             })(),
           }
         : {};
