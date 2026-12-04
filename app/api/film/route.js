@@ -500,9 +500,10 @@ export async function GET(request) {
       const htmlText = await fetchHtml(PLEX_BASE + path);
       const i = htmlText.search(/\/movie\/[a-z0-9-]+/i);
       const ctx = i >= 0 ? htmlText.slice(Math.max(0, i - 400), i + 200) : "";
-      // Juga uji pola anchor generik (tag pembuka apa pun) di sekitar anchor.
       const anyTag = /<[a-z]+[^>]*\/movie\/[a-z0-9-]+/i.exec(htmlText)?.[0] || null;
-      return json({ ok: true, via: lastVia, anyTag, b64: Buffer.from(ctx, "utf-8").toString("base64"), titleCards: parseTitleCards(htmlText).length }, 200, "no-store");
+      return json({ ok: true, via: lastVia, b64: Buffer.from(ctx, "utf-8").toString("base64"),
+        anyTagB64: anyTag ? Buffer.from(anyTag, "utf-8").toString("base64") : null,
+        titleCards: parseTitleCards(htmlText).length }, 200, "no-store");
     }
 
     return fail("Aksi tidak dikenal.", 400);
