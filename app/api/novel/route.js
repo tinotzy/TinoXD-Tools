@@ -185,8 +185,9 @@ export async function GET(request) {
       const q = clean(params.get("q")).slice(0, 80);
       if (!q) return json({ error: "Masukkan judul novel yang ingin dicari." }, 400);
       const pageHtml = await html(`/${lang}/search?keyword=` + encodeURIComponent(q));
-      // Search page punya struktur berbeda — parse dengan regex karena SSR
-      const matches = [...pageHtml.matchAll(/<a[^>]+href="(\/id|en\/[^"]+\?content_id=\d+)"[^>]*>[\s\S]*?<img[^>]+src="([^"]+)"[^>]*alt="([^"]*)"[^>]*>[\s\S]*?<\/a>/gi)];
+      // Search page punya struktur berbeda — parse dengan regex karena SSR.
+      // Kelompok bahasa harus menangkap /id/ dan /en/ dengan leading slash bersama.
+      const matches = [...pageHtml.matchAll(/<a[^>]+href=["'](\/(?:id|en)\/[^"']+\?content_id=\d+)["'][^>]*>[\s\S]*?<img[^>]+src=["']([^"']+)["'][^>]*alt=["']([^"']*)["'][^>]*>[\s\S]*?<\/a>/gi)];
       const seen = new Set();
       const data = [];
       for (const m of matches) {
