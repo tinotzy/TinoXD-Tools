@@ -161,6 +161,19 @@ const sq = parseTitleCards(SQ_HTML);
 t("parseTitleCards mendukung single-quote attributes", sq.length === 2 && sq[0].title === "Dredd" && sq[1].slug === "heartland-2");
 t("year tidak menangkap angka dari size=large-1920", sq.every((c) => c.year !== "1920" && c.year === null));
 
+// Anchor teks polos (tanpa tag pembungkus) + href absolut + merge poster.
+const PLAIN_HTML = `<body>
+<a href="/movie/seven-samurai-1954">Seven Samurai (1954)</a>
+<a href="https://watch.plex.tv/movie/seven-samurai-1954"><img src="${IMG("https://metadata-static.plex.tv/b/g.jpg")}" alt=""/><span>Free</span></a>
+<a href="https://watch.plex.tv/show/silo-2023">Silo (2023)</a>
+</body>`;
+const pc = parseTitleCards(PLAIN_HTML);
+t("anchor teks polos terdeteksi dengan judul bersih", pc.some((c) => c.id === "movie/seven-samurai-1954" && c.title === "Seven Samurai"));
+t("tahun dipisah dari judul teks polos", pc.find((c) => c.id === "movie/seven-samurai-1954")?.year === "1954");
+t("anchor gambar bergabung membawa poster", pc.find((c) => c.id === "movie/seven-samurai-1954")?.poster === "https://metadata-static.plex.tv/b/g.jpg");
+t("href absolut watch.plex.tv terdeteksi", pc.some((c) => c.id === "show/silo-2023" && c.title === "Silo"));
+t("jumlah kartu hasil merge benar", pc.length === 2);
+
 // ── parseLiveChannels ───────────────────────────────────────────────────────
 const LIVE_HTML = `
 <html><body>

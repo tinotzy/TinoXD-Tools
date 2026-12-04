@@ -29,6 +29,14 @@ const clean = (s) =>
     .replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n))
     .replace(/\s+/g, " ").trim();
 
+// Ambil URL gambar dari innerHTML: img src → srcset (kandidat pertama) → source srcset.
+const imgSrc = (inner) => {
+  const m1 = inner.match(/<img\s[^>]*src=["']([^"']+)["']/i);
+  if (m1 && !m1[1].startsWith("data:")) return m1[1];
+  const m2 = inner.match(/srcset=["']([^"'\s,]+)/i);
+  return m2 ? m2[1] : (m1 ? m1[1] : null);
+};
+
 // Ambil URL gambar asli dari pembungkus images.plex.tv/photo?...&url=ENCODED.
 export function unwrapImage(src) {
   if (!src) return null;
@@ -53,33 +61,63 @@ function typeFromHref(href) {
 // Kartu judul dari anchor /movie/{slug} atau /show/{slug} yang diikuti gambar.
 // Pola SSR (hasil render markdown maupun HTML mentah) konsisten:
 //   <a href="/movie/xxx"><h? >Judul</h?> ... <img src="images.plex.tv/photo?...">
+// Anchor bisa memakai path relatif (/movie/x) atau URL absolut
+// (https://watch.plex.tv/movie/x) — terima keduanya lewat pola ini.
+// Kartu judul dari anchor /movie/{slug} atau /show/{slug}.
+// Struktur kartu Plex punya dua bentuk anchor (keduanya harus dikenali):
+//   a) anchor teks polos:  <a href="/movie/x">Judul (2012)</a>
+//   b) anchor kartu gambar: <a href="/movie/x"><img …><span>Judul</span><span>Free</span></a>
 export function parseTitleCards(html) {
   const out = [];
-  const re = /<a\s[^>]*href=["']\/(movie|show)\/([a-z0-9-]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  const re = /<a\s[^>]*href=["'](?:https?:\/\/watch\.plex\.tv)?\/(movie|show)\/([a-z0-9-]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
   let m;
   while ((m = re.exec(html)) !== null) {
     const [, type, slug, inner] = m;
-    const imgMatch = inner.match(/<img\s[^>]*src=["']([^"']+)["']/i);
-    const textMatch = inner.match(/alt=["']([^"']+)["']/i) || inner.match(/<(?:h\d|strong|p|div|span)[^>]*>([^<]{2,120})<\/(?:h\d|strong|p|div|span)>/i);
-    const title = clean(textMatch?.[1] || "");
-    if (!title) continue;
-    // Tahun dari teks judul/inner, BUKAN dari URL (hindari size=large-1920).
-    const year = (inner.replace(/<img[^>]*>/gi, "").match(/\b(19|20)\d{2}\b/) || [])[0] || null;
+    const imgMatch = imgSrc(inner);
+    // Judul: alt img → teks dalam tag → teks polos inner.
+    let title = clean((inner.match(/<img[^>]*alt=["']([^"']+)["']/i) || [])[1] || "");
+    if (!title) {
+      const tagText = inner.match(/<(?:h\d|strong|p|div|span)[^>]*>([^<]{2,120})<\/(?:h\d|strong|p|div|span)>/i);
+      title = clean(tagText?.[1] || "");
+    }
+    if (!title) title = clean(inner.replace(/<[^>]+>/g, " "));
+    // Buang badge "Free" & label lain yang menempel di teks.
+    title = title.replace(/\s*\bFree\b\s*$/i, "").trim();
+    // Tahun dari teks (BUKAN dari URL gambar — hindari size=large-1920).
+    const noImg = inner.replace(/<img[^>]*>/gi, "");
+    let year = (noImg.match(/\((\d{4})\)/) || noImg.match(/\b(19|20)\d{2}\b/) || [])[0]?.replace(/[()]/g, "") || null;
+    // "Judul (2012)" → pisahkan tahun dari judul.
+    const ym = title.match(/\s*\(((?:19|20)\d{2})\)\s*$/);
+    if (ym) { year = year || ym[1]; title = title.slice(0, title.length - ym[0].length).trim(); }
+    if (title.length > 120 || /^free$/i.test(title)) title = "";
+    if (!title && !imgMatch) continue;
     out.push({
       id: `${type}/${slug}`,
       type, slug, title,
-      poster: unwrapImage(imgMatch?.[1] || null),
+      poster: unwrapImage(imgMatch || null),
       year,
     });
   }
-  const seen = new Set();
-  return out.filter((it) => (seen.has(it.id) ? false : (seen.add(it.id), true)));
+  // Gabungkan anchor-anchor untuk judul yang sama: anchor teks polos membawa
+  // judul/tahun, anchor kartu gambar membawa poster — keduanya satu entri.
+  const byId = new Map();
+  for (const it of out) {
+    const prev = byId.get(it.id);
+    if (!prev) { byId.set(it.id, it); continue; }
+    byId.set(it.id, {
+      ...prev,
+      title: prev.title || it.title,
+      poster: prev.poster || it.poster,
+      year: prev.year || it.year,
+    });
+  }
+  return [...byId.values()].filter((it) => it.title);
 }
 
 // Daftar kategori VOD di halaman indeks /on-demand/category/all.
 export function parseCategories(html) {
   const out = [];
-  const re = /<a\s[^>]*href=["']\/on-demand\/category\/([a-z-]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  const re = /<a\s[^>]*href=["'](?:https?:\/\/watch\.plex\.tv)?\/on-demand\/category\/([a-z-]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
   let m;
   while ((m = re.exec(html)) !== null) {
     const name = clean(m[2]);
@@ -122,7 +160,7 @@ export function parseDetail(html, pageUrl = "") {
   }
 
   const genres = [];
-  const gre = /<a\s[^>]*href=["']\/on-demand\/category\/([a-z-]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  const gre = /<a\s[^>]*href=["'](?:https?:\/\/watch\.plex\.tv)?\/on-demand\/category\/([a-z-]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
   let gm;
   while ((gm = gre.exec(html)) !== null) {
     const name = clean(gm[2]);
@@ -133,7 +171,7 @@ export function parseDetail(html, pageUrl = "") {
   const directors = [];
   const dblock = html.match(/Directed by([\s\S]*?)(?:Cast of|<h2|$)/i);
   if (dblock) {
-    const dre = /<a\s[^>]*href=["']\/person\/([a-z0-9-]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+    const dre = /<a\s[^>]*href=["'](?:https?:\/\/watch\.plex\.tv)?\/person\/([a-z0-9-]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
     let dm;
     while ((dm = dre.exec(dblock[1])) !== null) {
       const name = clean(dm[2]);
@@ -146,7 +184,7 @@ export function parseDetail(html, pageUrl = "") {
   const castIdx = html.search(/Cast of/i);
   if (castIdx >= 0) {
     const block = html.slice(castIdx, castIdx + 60000);
-    const cre = /<a\s[^>]*href=["']\/person\/([a-z0-9-]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+    const cre = /<a\s[^>]*href=["'](?:https?:\/\/watch\.plex\.tv)?\/person\/([a-z0-9-]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
     let cm;
     while ((cm = cre.exec(block)) !== null && cast.length < 20) {
       const inner = cm[2];
@@ -168,7 +206,7 @@ export function parseDetail(html, pageUrl = "") {
 
   // Daftar season (halaman show).
   const seasons = [];
-  const sre = /<a\s[^>]*href=["'](\/show\/[a-z0-9-]+\/season\/\d+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  const sre = /<a\s[^>]*href=["'](?:https?:\/\/watch\.plex\.tv)?(\/show\/[a-z0-9-]+\/season\/\d+)["'][^>]*>([\s\S]*?)<\/a>/gi;
   let sm;
   while ((sm = sre.exec(html)) !== null) {
     const num = Number(sm[1].match(/season\/(\d+)/)[1]);
@@ -193,11 +231,11 @@ export function parseDetail(html, pageUrl = "") {
 // Daftar episode dari halaman season SSR.
 export function parseEpisodes(html) {
   const out = [];
-  const re = /<a\s[^>]*href=["'](\/show\/([a-z0-9-]+)\/season\/(\d+)\/episode\/(\d+))["'][^>]*>([\s\S]*?)<\/a>/gi;
+  const re = /<a\s[^>]*href=["'](?:https?:\/\/watch\.plex\.tv)?(\/show\/([a-z0-9-]+)\/season\/(\d+)\/episode\/(\d+))["'][^>]*>([\s\S]*?)<\/a>/gi;
   let m;
   while ((m = re.exec(html)) !== null) {
     const [, path, slug, season, number, inner] = m;
-    const img = inner.match(/<img\s[^>]*src=["']([^"']+)["']/i);
+    const img = imgSrc(inner);
     // Judul episode: teks pendek pertama setelah thumbnail; fallback pola E<num>.
     let title = null;
     const t = inner.match(/(?:E\d+[\s\S]{0,80}?)?(?:^|>)([A-Z][^<>{}]{2,80})(?:<|$)/);
@@ -209,7 +247,7 @@ export function parseEpisodes(html) {
       showSlug: slug, season: +season, number: +number,
       title: title || `Episode ${number}`,
       synopsis: syn ? clean(syn[1]) : null,
-      thumb: unwrapImage(img?.[1] || null),
+      thumb: unwrapImage(img || null),
       path,
     });
   }
@@ -223,12 +261,12 @@ export function parseEpisodes(html) {
 // Hasil pencarian SSR: anchor /movie|/show|/live-tv/channel|/person + caption "Judul{Tahun} • Movie/Show{Free On Demand}".
 export function parseSearch(html) {
   const out = [];
-  const re = /<a\s[^>]*href=["']\/(movie|show|person|live-tv\/channel)\/([a-z0-9-]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  const re = /<a\s[^>]*href=["'](?:https?:\/\/watch\.plex\.tv)?\/(movie|show|person|live-tv\/channel)\/([a-z0-9-]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
   let m;
   while ((m = re.exec(html)) !== null) {
     const [, p, slug, inner] = m;
     const type = typeFromHref(`/${p}/x`);
-    const img = inner.match(/<img\s[^>]*src=["']([^"']+)["']/i);
+    const img = imgSrc(inner);
     const caption = clean(inner).replace(/\s+/g, " ");
     const year = caption.match(/\b((?:19|20)\d{2})\b/)?.[1] || null;
     // Kind: kata "Movie"/"Show" bisa menempel dengan ketersediaan ("MovieFree On Demand").
@@ -254,33 +292,53 @@ export function parseSearch(html) {
       type, slug, title,
       year, kind,
       free: /Free On Demand/i.test(caption),
-      poster: unwrapImage(img?.[1] || null),
+      poster: unwrapImage(img || null),
     });
   }
-  const seen = new Set();
-  return out.filter((it) => (seen.has(it.id) ? false : (seen.add(it.id), true)));
+  // Gabungkan anchor teks & anchor gambar untuk hasil yang sama.
+  const byId = new Map();
+  for (const it of out) {
+    const prev = byId.get(it.id);
+    if (!prev) { byId.set(it.id, it); continue; }
+    byId.set(it.id, {
+      ...prev,
+      title: prev.title || it.title,
+      year: prev.year || it.year,
+      kind: prev.kind || it.kind,
+      free: prev.free || it.free,
+      poster: prev.poster || it.poster,
+    });
+  }
+  return [...byId.values()];
 }
-
-// Channel live TV dari halaman /live-tv/category/{slug} SSR.
 export function parseLiveChannels(html) {
   const out = [];
-  const re = /<a\s[^>]*href=["']\/live-tv\/channel\/([a-z0-9-]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  const re = /<a\s[^>]*href=["'](?:https?:\/\/watch\.plex\.tv)?\/live-tv\/channel\/([a-z0-9-]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
   let m;
   while ((m = re.exec(html)) !== null) {
     const [, slug, inner] = m;
-    const img = inner.match(/<img\s[^>]*src=["']([^"']+)["']/i);
     const alt = (inner.match(/alt=["']([^"']+)["']/i) || [])[1];
-    const text = clean(inner);
-    // Program yang sedang tayang: teks setelah nama channel, mis. "NFL GameCenter Live84m left".
-    const prog = text.match(/([A-Z][^•]{2,80}?)\s*(\d+[hm]\s*(?:\d+m)?\s*left|New\b)/i);
+    const name = clean(alt || "").trim() || slug.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+    let text = clean(inner);
+    // Buang nama channel di awal teks supaya sisa teks = program + waktu.
+    if (alt && text.startsWith(clean(alt))) text = text.slice(clean(alt).length).trim();
+    // Program yang sedang tayang: teks sebelum penanda waktu, mis. "NFL GameCenter Live84m left".
+    const prog = text.match(/^(.{2,90}?)\s*(\d+\s*[hm]\s*(?:\d+\s*m)?\s*left|New\b|\d{1,2}:\d{2}\s*(?:AM|PM))/i);
     out.push({
       id: `channel/${slug}`,
       slug,
-      name: clean(alt || "").trim() || slug.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
-      logo: unwrapImage(img?.[1] || null),
-      nowPlaying: prog ? clean(prog[1]) : null,
+      name,
+      logo: unwrapImage(imgSrc(inner)),
+      nowPlaying: prog ? clean(prog[1]) || null : null,
     });
   }
-  const seen = new Set();
-  return out.filter((c) => (seen.has(c.slug) ? false : (seen.add(c.slug), true)));
+  // Dedup per slug — utamakan kemunculan yang lebih kaya (punya logo/nowPlaying).
+  const bySlug = new Map();
+  for (const c of out) {
+    const prev = bySlug.get(c.slug);
+    const score = (c.logo ? 2 : 0) + (c.nowPlaying ? 1 : 0);
+    const prevScore = prev ? (prev.logo ? 2 : 0) + (prev.nowPlaying ? 1 : 0) : -1;
+    if (!prev || score > prevScore) bySlug.set(c.slug, c);
+  }
+  return [...bySlug.values()];
 }
