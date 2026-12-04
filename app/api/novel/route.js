@@ -171,6 +171,14 @@ export async function GET(request) {
               const m = pageHtml.match(/<a[^>]+href="[^"]*content_id=[^"]*"[^>]*>/i);
               return m ? m[0].slice(0, 300) : "not found";
             })(),
+            // Debug cheerio: hitung anchor yang ter-parse
+            cheerioAnchorCount: (() => {
+              const cheerio = require("cheerio");
+              const $ = cheerio.load(pageHtml);
+              let count = 0;
+              $("a[href]").each(() => { count++; });
+              return count;
+            })(),
           }
         : {};
       return json({ ok: true, hot: cards.slice(0, 18), via: lastVia, keyProxy: keyProxies().length > 0, ...debug });
