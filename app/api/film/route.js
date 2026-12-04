@@ -451,6 +451,22 @@ export async function GET(request) {
       }, 200, "no-store");
     }
 
+    // ── Debug struktur anchor di sekitar judul film (untuk perbaikan parser) ─
+    if (action === "debug-anchors") {
+      const path = searchParams.get("path") || "/on-demand/category/horror";
+      if (!/^\/(on-demand\/category|search)[a-z0-9\-\/=?&]*$/i.test(path)) return fail("Path tidak diizinkan.", 400);
+      const htmlText = await fetchHtml(PLEX_BASE + path);
+      const out = [];
+      for (const pat of [/The Babadook/i, /\/movie\//i]) {
+        const i = htmlText.search(pat);
+        if (i < 0) { out.push({ pat: String(pat), found: false }); continue; }
+        const ctx = htmlText.slice(Math.max(0, i - 1500), i + 300);
+        const li = ctx.lastIndexOf("<a");
+        out.push({ pat: String(pat), found: true, anchor: li >= 0 ? ctx.slice(li) : ctx });
+      }
+      return json({ ok: true, via: lastVia, length: htmlText.length, probes: out }, 200, "no-store");
+    }
+
     // ── Debug per-jalur: via + jumlah kartu tiap hop (ungkap jalur terbaik) ─
     if (action === "debug-hops") {
       const path = searchParams.get("path") || "/on-demand/category/horror";
