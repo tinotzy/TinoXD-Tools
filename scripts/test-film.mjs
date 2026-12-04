@@ -174,6 +174,15 @@ t("anchor gambar bergabung membawa poster", pc.find((c) => c.id === "movie/seven
 t("href absolut watch.plex.tv terdeteksi", pc.some((c) => c.id === "show/silo-2023" && c.title === "Silo"));
 t("jumlah kartu hasil merge benar", pc.length === 2);
 
+// Bentuk hasil render JS (React/Next): URL absolut + garis miring yang di-escape.
+const ESC_HTML = `<body>
+<a href="https:\\/\\/watch.plex.tv\\/movie\\/the-babadook-2014">The Babadook (2014)</a>
+<a href="https:\\/\\/watch.plex.tv\\/show\\/silo-2023"><img src="${IMG("https://metadata-static.plex.tv/s/g.jpg")}" alt="Silo"/></a>
+</body>`;
+const esc = parseTitleCards(ESC_HTML);
+t("anchor escaped-slash terdeteksi", esc.some((c) => c.id === "movie/the-babadook-2014" && c.title === "The Babadook"));
+t("escaped-slash show terdeteksi", esc.some((c) => c.id === "show/silo-2023"));
+
 // ── parseLiveChannels ───────────────────────────────────────────────────────
 const LIVE_HTML = `
 <html><body>
