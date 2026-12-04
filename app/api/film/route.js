@@ -493,6 +493,16 @@ export async function GET(request) {
       return json({ ok: true, results }, 200, "no-store");
     }
 
+    // ── Debug konteks base64 di sekitar anchor film (tak terpotong < >) ────
+    if (action === "debug-ctx") {
+      const path = searchParams.get("path") || "/on-demand/category/horror";
+      if (!/^\/(on-demand\/category|search)[a-z0-9\-\/=?&]*$/i.test(path)) return fail("Path tidak diizinkan.", 400);
+      const htmlText = await fetchHtml(PLEX_BASE + path);
+      const i = htmlText.search(/\/movie\/[a-z0-9-]+/i);
+      const ctx = i >= 0 ? htmlText.slice(Math.max(0, i - 250), i + 250) : "";
+      return json({ ok: true, via: lastVia, b64: Buffer.from(ctx, "utf-8").toString("base64"), titleCards: parseTitleCards(htmlText).length }, 200, "no-store");
+    }
+
     return fail("Aksi tidak dikenal.", 400);
   } catch (e) {
     return fail(e.message || "Gagal memuat data.");
