@@ -378,6 +378,27 @@ export async function GET(request) {
       });
     }
 
+    // ── Probe root provider Plex (temukan fitur/endpoint resmi) ──────────
+    if (action === "probe") {
+      const roots = {
+        metadata: "https://metadata.provider.plex.tv/",
+        epg: "https://epg.provider.plex.tv/",
+        vod: "https://vod.provider.plex.tv/",
+        discover: "https://discover.provider.plex.tv/",
+      };
+      const target = roots[searchParams.get("target") || ""];
+      if (!target) return fail("Target tidak dikenal.", 400);
+      const { token, clientId } = await getPlexToken();
+      const res = await fetch(target, { headers: plexHeaders(token, clientId), signal: AbortSignal.timeout(15000) });
+      const text = await res.text();
+      let features = null;
+      try {
+        const feats = JSON.parse(text)?.MediaProvider?.Feature;
+        if (Array.isArray(feats)) features = feats.map((f) => Object.keys(f).join("+")).slice(0, 24);
+      } catch { /* bukan JSON */ }
+      return json({ ok: true, status: res.status, features, body: text.slice(0, 2000) }, 200, "no-store");
+    }
+
     // ── Debug (diagnosis struktur HTML mentah; hanya prefix path tertentu) ─
     if (action === "debug") {
       const path = searchParams.get("path") || "";
