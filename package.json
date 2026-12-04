@@ -13,13 +13,14 @@
     "test:novel": "node scripts/test-novel.mjs"
   },
   "dependencies": {
-    "lucide-react": "^0.468.0",
-    "next": "^15.5.29",
-    "react": "^19.1.0",
-    "react-dom": "^19.1.0",
     "cheerio": "^1.2.0",
     "gsap": "^3.13.0",
-    "prettier": "^3.5.3"
+    "hls.js": "^1.7.4",
+    "lucide-react": "^0.468.0",
+    "next": "^15.5.29",
+    "prettier": "^3.5.3",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.1.11",

@@ -292,3 +292,8 @@
 .novel-lang button{border:0;background:transparent;color:#aaa3b8;font-size:11px;font-weight:700;padding:5px 10px;border-radius:7px}
 .novel-lang button.active{background:#8d5cff22;color:#d8c7ff}
 @media(max-width:600px){.novel-read{padding:18px 0 22px}.novel-para{text-align:left;line-height:1.85}}
+
+/* ── Film player (/film) ──────────────────────────────────────────────────── */
+.film-player{margin:18px 0 8px}
+.film-player video{aspect-ratio:16/9;max-height:70vh}
+.film-player-title{font-size:12px;color:#d8c7ff;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
