@@ -155,7 +155,8 @@ export async function GET(request) {
     }
 
     if (action === "home") {
-      const pageHtml = await html("/" + lang);
+      // Home NovelToon SSR tidak render kartu — pakai katalog sebagai gantinya.
+      const pageHtml = await html(`/${lang}/genre/novel`);
       const cards = parseCards(pageHtml).filter((c) => c.cover);
       return json({ ok: true, hot: cards.slice(0, 18), via: lastVia, keyProxy: keyProxies().length > 0 });
     }
