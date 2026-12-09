@@ -470,6 +470,22 @@ export async function GET(request) {
       return json({ ok: true, status: res.status, features, body: text.slice(0, 2000) }, 200, "no-store");
     }
 
+    // ── Probe endpoint Discover (kategori & search JSON, bukan HTML) ─────
+    if (action === "probe-discover") {
+      const paths = {
+        genre: `https://discover.provider.plex.tv/hubs/promoted?contentDirectoryID=1&genre=horror`,
+        hubs: `https://discover.provider.plex.tv/hubs/promoted?contentDirectoryID=1`,
+        search: `https://discover.provider.plex.tv/library/search?query=samurai&searchTypes=movies&limit=5`,
+      };
+      const which = searchParams.get("which") || "genre";
+      const url = paths[which];
+      if (!url) return fail("which tidak dikenal.", 400);
+      const { token, clientId } = await getPlexToken();
+      const res = await fetch(url, { headers: plexHeaders(token, clientId), signal: AbortSignal.timeout(15000) });
+      const text = await res.text();
+      return json({ ok: res.ok, status: res.status, body: text.slice(0, 3000) }, 200, "no-store");
+    }
+
     // ── Debug (diagnosis struktur HTML mentah; hanya prefix path tertentu) ─
     if (action === "debug") {
       const path = searchParams.get("path") || "";
