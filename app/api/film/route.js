@@ -475,6 +475,8 @@ export async function GET(request) {
       const paths = {
         genre: `https://discover.provider.plex.tv/hubs/promoted?contentDirectoryID=1&genre=horror`,
         content: `https://discover.provider.plex.tv/content`,
+        home: `https://discover.provider.plex.tv/hubs/sections/home`,
+        sections: `https://discover.provider.plex.tv/hubs/sections`,
         search: `https://discover.provider.plex.tv/library/search?query=samurai&searchTypes=movies&limit=5`,
       };
       const which = searchParams.get("which") || "genre";
