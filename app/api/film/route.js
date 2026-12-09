@@ -552,6 +552,8 @@ export async function GET(request) {
         lastLtAIdx: back.toLowerCase().lastIndexOf("<a"),
         // 80 char tepat sebelum "/movie" (di-base64 agar tak terpotong).
         before80: Buffer.from(htmlText.slice(Math.max(0, i - 80), i), "utf-8").toString("base64"),
+        // 1500 char sebelum anchor — untuk melihat posisi title/image sebenarnya.
+        before1500: Buffer.from(htmlText.slice(Math.max(0, i - 1500), i), "utf-8").toString("base64"),
       };
       return json({ ok: true, via: lastVia, diag, b64: Buffer.from(ctx, "utf-8").toString("base64"),
         titleCards: parseTitleCards(htmlText).length }, 200, "no-store");
