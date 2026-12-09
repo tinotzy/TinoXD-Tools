@@ -78,10 +78,11 @@ export function parseHubJson(html) {
   const re = /"id"\s*:\s*"(tv\.plex\.provider\.vod-[a-z0-9]+)"[\s\S]{0,3000}?"link"\s*:\s*\{[^}]*?"url"\s*:\s*"(\/(?:movie|show)\/[a-z0-9-]+)"/gi;
   let m;
   while ((m = re.exec(unescaped)) !== null) {
-    const [, , link] = m;
-    const block = unescaped.slice(m.index, m.index + 5000);
+    const linkStart = unescaped.indexOf('"link"', m.index);
+    const block = unescaped.slice(linkStart >= 0 ? linkStart : m.index, m.index + 3000);
     const title = clean((block.match(/"title"\s*:\s*"((?:[^"\\]|\\.){1,150})"/) || [])[1] || "");
     const img = (block.match(/"image"\s*:\s*\{[^}]*?"url"\s*:\s*"([^"]+)"/) || [])[1] || null;
+    const link = m[2];
     const year = (block.match(/"year"\s*:\s*(\d{4})/) || [])[1]
       || (link.match(/-((?:19|20)\d{2})(?:-\d+)?$/) || [])[1] || null;
     const type = link.startsWith("/show/") ? "show" : "movie";
