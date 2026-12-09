@@ -477,7 +477,9 @@ export async function GET(request) {
         content: `https://discover.provider.plex.tv/content`,
         home: `https://discover.provider.plex.tv/hubs/sections/home`,
         sections: `https://discover.provider.plex.tv/hubs/sections`,
-        search: `https://discover.provider.plex.tv/library/search?query=samurai&searchTypes=movies&limit=5`,
+        hub: `https://discover.provider.plex.tv/hubs/sections/home/top_watchlisted`,
+        providers: `https://discover.provider.plex.tv/search-providers`,
+        search: `https://discover.provider.plex.tv/library/search?query=samurai&searchProviders=discover&searchTypes=movies&limit=5`,
       };
       const which = searchParams.get("which") || "genre";
       const url = paths[which];
