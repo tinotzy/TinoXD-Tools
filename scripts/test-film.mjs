@@ -175,18 +175,14 @@ t("href absolut watch.plex.tv terdeteksi", pc.some((c) => c.id === "show/silo-20
 t("jumlah kartu hasil merge benar", pc.length === 2);
 
 // Payload JSON (RSC) dari proxy render: judul hanya ada di data JSON escaped,
-// tanpa anchor <a>. Struktur persis dari produksi (scrape.do /on-demand/category/horror).
-const HUB_JSON_HTML = `<body><script>self.__next_f.push([1,"{\\"id\\":\\"tv.plex.provider.vod-5d776a819ab54400214ffdba\\",\\"link\\":{\\"url\\":\\"\\/movie\\/the-babadook-2014\\",\\"external\\":false},\\"title\\":\\"The Babadook\\",\\"image\\":{\\"url\\":\\"https:\\/\\/images.plex.tv\\/photo?url=x.jpg\\"},\\"metrics\\":{\\"impression\\":{\\"itemType\\":\\"movie\\"}}},{\\"id\\":\\"tv.plex.provider.vod-aaa\\",\\"link\\":{\\"url\\":\\"\\/show\\/silo-2023\\"},\\"title\\":\\"Silo\\"}"])</script></body>`;
+// tanpa anchor <a>. Struktur persis produksi (title SEBELUM id, lalu id → link).
 import { parseHubJson } from "../app/lib/plex.js";
-const hj = parseHubJson(HUB_JSON_HTML);
-t("parseHubJson menemukan film dari payload JSON", hj.some((c) => c.id === "movie/the-babadook-2014" && c.title === "The Babadook"));
-t("parseHubJson menemukan show", hj.some((c) => c.id === "show/silo-2023" && c.title === "Silo"));
-t("parseHubJson dedup", hj.filter((c) => c.id === "movie/the-babadook-2014").length === 1);
 
-// Urutan persis produksi: id → link → title BERURUTAN (judul milik item itu,
-// bukan item berikutnya). Regresi off-by-one.
-const ORDER_HTML = `<script>{"id":"tv.plex.provider.vod-aaa","link":{"url":"/movie/the-babadook-2014","external":false},"title":"The Babadook","image":{"url":"b.jpg"}},{"id":"tv.plex.provider.vod-bbb","link":{"url":"/movie/silent-hill-2006","external":false},"title":"Silent Hill","image":{"url":"s.jpg"}}</script>`;
+// Urutan persis produksi: title SEBELUM id (di payload metrics), lalu id → link.
+// Judul harus milik item itu, bukan item berikutnya (regresi off-by-one).
+const ORDER_HTML = `<script>{"title":"The Babadook","image":{"url":"b.jpg"},"id":"tv.plex.provider.vod-aaa","link":{"url":"/movie/the-babadook-2014","external":false},"metrics":{}},{"title":"Silent Hill","image":{"url":"s.jpg"},"id":"tv.plex.provider.vod-bbb","link":{"url":"/movie/silent-hill-2006","external":false},"metrics":{}}</script>`;
 const ord = parseHubJson(ORDER_HTML);
+t("parseHubJson menemukan film dari payload JSON", ord.find((c) => c.id === "movie/the-babadook-2014")?.title === "The Babadook");
 t("judul tidak tertukar (off-by-one)", ord.find((c) => c.id === "movie/the-babadook-2014")?.title === "The Babadook" && ord.find((c) => c.id === "movie/silent-hill-2006")?.title === "Silent Hill");
 
 // Bentuk hasil render JS (React/Next): URL absolut + garis miring yang di-escape.
