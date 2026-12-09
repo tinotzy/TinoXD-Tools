@@ -470,24 +470,16 @@ export async function GET(request) {
       return json({ ok: true, status: res.status, features, body: text.slice(0, 2000) }, 200, "no-store");
     }
 
-    // ── Probe endpoint Discover (kategori & search JSON, bukan HTML) ─────
+    // ── Probe endpoint Discover (JSON, bukan HTML) — path dari query ─────
     if (action === "probe-discover") {
-      const paths = {
-        home: `https://discover.provider.plex.tv/hubs/sections/home`,
-        hub: `https://discover.provider.plex.tv/hubs/sections/home/top_watchlisted`,
-        hubs: `https://discover.provider.plex.tv/hubs`,
-        hubsVod: `https://discover.provider.plex.tv/hubs?contentDirectoryID=vod`,
-        hubsPromoted: `https://discover.provider.plex.tv/hubs/promoted`,
-        search: `https://discover.provider.plex.tv/library/search?query=samurai&searchProviders=discover&searchTypes=movies&limit=5`,
-        searchPlex: `https://discover.provider.plex.tv/library/search?query=samurai&searchProviders=PLEXAVOD&searchTypes=movies&limit=5`,
-      };
-      const which = searchParams.get("which") || "genre";
-      const url = paths[which];
-      if (!url) return fail("which tidak dikenal.", 400);
+      const path = searchParams.get("path") || "/hubs/sections/home";
+      // Validasi ketat: hanya path relatif aman (tanpa .. atau host).
+      if (!/^\/[a-zA-Z0-9\-/_=?&.,%]*$/.test(path) || path.includes("..")) return fail("Path tidak diizinkan.", 400);
+      const url = `https://discover.provider.plex.tv${path}`;
       const { token, clientId } = await getPlexToken();
       const res = await fetch(url, { headers: plexHeaders(token, clientId), signal: AbortSignal.timeout(15000) });
       const text = await res.text();
-      return json({ ok: res.ok, status: res.status, body: text.slice(0, 3000) }, 200, "no-store");
+      return json({ ok: res.ok, status: res.status, body: text.slice(0, 5000) }, 200, "no-store");
     }
 
     // ── Debug (diagnosis struktur HTML mentah; hanya prefix path tertentu) ─
