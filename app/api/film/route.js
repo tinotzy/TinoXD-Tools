@@ -1,4 +1,4 @@
-import { PLEX_BASE, CATEGORIES, LIVE_CATEGORIES, proxImg, parseTitleCards, parseCategories, parseDetail, parseEpisodes, parseSearch, parseLiveChannels } from "../../lib/plex";
+import { PLEX_BASE, CATEGORIES, LIVE_CATEGORIES, proxImg, parseTitleCards, parseCategories, parseDetail, parseEpisodes, parseSearch, parseLiveChannels, parseHubJson } from "../../lib/plex";
 import { MAX_IMAGE_BYTES, imageContentType, imageProxyHeaders, limitStream, rejectOversized } from "../../lib/imageProxy";
 
 export const maxDuration = 60; // jalur proxy berjenjang butuh waktu lebih dari default
@@ -139,6 +139,20 @@ async function fetchHtml(target) {
   throw new Error(lastErr);
 }
 
+// Kartu judul dari HTML: gabungkan anchor SSR + payload JSON (proxy render
+// sering hanya memuat salah satunya). Dedup per id.
+function titleCards(html) {
+  const anchor = parseTitleCards(html);
+  const hub = parseHubJson(html);
+  const byId = new Map();
+  for (const it of [...hub, ...anchor]) {
+    const prev = byId.get(it.id);
+    if (!prev) { byId.set(it.id, it); continue; }
+    byId.set(it.id, { ...prev, title: prev.title || it.title, poster: prev.poster || it.poster, year: prev.year || it.year });
+  }
+  return [...byId.values()].filter((it) => it.title);
+}
+
 // Seperti fetchHtml, tetapi TIDAK berhenti di jalur pertama yang sukses:
 // jalur divalidasi dengan `count(html)`; jalur pertama dengan hasil > 0 yang
 // dipakai. Ini penting untuk halaman katalog — struktur HTML tiap proxy bisa
@@ -262,8 +276,8 @@ export async function GET(request) {
       const shelves = [];
       for (const id of picks) {
         try {
-          const html = await fetchHtmlBest(`${PLEX_BASE}/on-demand/category/${id}`, (h) => parseTitleCards(h).length);
-          const items = parseTitleCards(html).slice(0, 12).map((it) => ({ ...it, poster: proxImg(it.poster) }));
+          const html = await fetchHtmlBest(`${PLEX_BASE}/on-demand/category/${id}`, (h) => titleCards(h).length);
+          const items = titleCards(html).slice(0, 12).map((it) => ({ ...it, poster: proxImg(it.poster) }));
           if (items.length) shelves.push({ id, name: (CATEGORIES.find(([c]) => c === id) || [])[1] || id, items });
         } catch { /* lewati kategori yang gagal */ }
       }
@@ -274,8 +288,8 @@ export async function GET(request) {
     if (action === "category") {
       const id = (searchParams.get("id") || "action").toLowerCase();
       if (!/^[a-z-]{2,24}$/.test(id)) return fail("Kategori tidak valid.", 400);
-      const html = await fetchHtmlBest(`${PLEX_BASE}/on-demand/category/${encodeURIComponent(id)}`, (h) => parseTitleCards(h).length);
-      const items = parseTitleCards(html).map((it) => ({ ...it, poster: proxImg(it.poster) }));
+      const html = await fetchHtmlBest(`${PLEX_BASE}/on-demand/category/${encodeURIComponent(id)}`, (h) => titleCards(h).length);
+      const items = titleCards(html).map((it) => ({ ...it, poster: proxImg(it.poster) }));
       let categories = parseCategories(html).filter((c) => c.id !== id && c.id !== "all");
       if (!categories.length) categories = CATEGORIES.map(([cid, name]) => ({ id: cid, name }));
       return ok({ id, name: (CATEGORIES.find(([c]) => c === id) || [])[1] || id, items, categories }, {}, CACHE_LONG);
@@ -285,11 +299,13 @@ export async function GET(request) {
     if (action === "search") {
       const q = (searchParams.get("q") || "").trim().slice(0, 80);
       if (!q) return fail("Kata kunci kosong.", 400);
-      const html = await fetchHtmlBest(`${PLEX_BASE}/search?query=${encodeURIComponent(q)}`, (h) => parseSearch(h).length);
-      const items = parseSearch(html)
+      const html = await fetchHtmlBest(`${PLEX_BASE}/search?query=${encodeURIComponent(q)}`, (h) => parseSearch(h).length + parseHubJson(h).length);
+      let items = parseSearch(html)
         .filter((it) => it.type !== "person")
-        .slice(0, 40)
-        .map((it) => ({ ...it, poster: proxImg(it.poster) }));
+        .slice(0, 40);
+      // Bila anchor kosong (halaman hasil render), pakai payload JSON.
+      if (!items.length) items = parseHubJson(html).slice(0, 40);
+      items = items.map((it) => ({ ...it, poster: proxImg(it.poster) }));
       return ok({ query: q, items });
     }
 
