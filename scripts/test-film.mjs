@@ -174,6 +174,15 @@ t("anchor gambar bergabung membawa poster", pc.find((c) => c.id === "movie/seven
 t("href absolut watch.plex.tv terdeteksi", pc.some((c) => c.id === "show/silo-2023" && c.title === "Silo"));
 t("jumlah kartu hasil merge benar", pc.length === 2);
 
+// Payload JSON (RSC) dari proxy render: judul hanya ada di data JSON escaped,
+// tanpa anchor <a>. Struktur persis dari produksi (scrape.do /on-demand/category/horror).
+const HUB_JSON_HTML = `<body><script>self.__next_f.push([1,"{\\"id\\":\\"tv.plex.provider.vod-5d776a819ab54400214ffdba\\",\\"link\\":{\\"url\\":\\"\\/movie\\/the-babadook-2014\\",\\"external\\":false},\\"title\\":\\"The Babadook\\",\\"image\\":{\\"url\\":\\"https:\\/\\/images.plex.tv\\/photo?url=x.jpg\\"},\\"metrics\\":{\\"impression\\":{\\"itemType\\":\\"movie\\"}}},{\\"id\\":\\"tv.plex.provider.vod-aaa\\",\\"link\\":{\\"url\\":\\"\\/show\\/silo-2023\\"},\\"title\\":\\"Silo\\"}"])</script></body>`;
+import { parseHubJson } from "../app/lib/plex.js";
+const hj = parseHubJson(HUB_JSON_HTML);
+t("parseHubJson menemukan film dari payload JSON", hj.some((c) => c.id === "movie/the-babadook-2014" && c.title === "The Babadook"));
+t("parseHubJson menemukan show", hj.some((c) => c.id === "show/silo-2023" && c.title === "Silo"));
+t("parseHubJson dedup", hj.filter((c) => c.id === "movie/the-babadook-2014").length === 1);
+
 // Bentuk hasil render JS (React/Next): URL absolut + garis miring yang di-escape.
 const ESC_HTML = `<body>
 <a href="https:\\/\\/watch.plex.tv\\/movie\\/the-babadook-2014">The Babadook (2014)</a>

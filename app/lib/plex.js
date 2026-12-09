@@ -62,6 +62,38 @@ function typeFromHref(href) {
   return null;
 }
 
+// ── Parser JSON-payload (RSC/Next.js) ─────────────────────────────────────
+// HTML kategori/search dari proxy render sering TIDAK memuat anchor <a>; judul
+// hanya ada di payload data JSON dengan garis miring yang di-escape, mis:
+//   {\"id\":\"tv.plex.provider.vod-<hex>\",\"link\":{\"url\":\"\/movie\/the-babadook-2014\"},
+//    \"title\":\"The Babadook\",\"image\":{\"url\":\"...\"},\"metrics\":{\"impression\":{\"itemType\":\"movie\"}}}
+// Struktur data ini ada di SEMUA jalur (scrape.do maupun render), jadi jauh
+// lebih andal daripada parsing anchor. Unescape dulu lalu ambil tiap objek item.
+export function parseHubJson(html) {
+  const out = [];
+  const unescaped = String(html || "")
+    .replace(/\\u002F/g, "/")
+    .replace(/\\\//g, "/")
+    .replace(/\\"/g, '"');
+  const re = /"id"\s*:\s*"(tv\.plex\.provider\.vod-[a-z0-9]+)"[\s\S]{0,3000}?"link"\s*:\s*\{[^}]*?"url"\s*:\s*"(\/(?:movie|show)\/[a-z0-9-]+)"/gi;
+  let m;
+  while ((m = re.exec(unescaped)) !== null) {
+    const [, , link] = m;
+    const block = unescaped.slice(m.index, m.index + 5000);
+    const title = clean((block.match(/"title"\s*:\s*"((?:[^"\\]|\\.){1,150})"/) || [])[1] || "");
+    const img = (block.match(/"image"\s*:\s*\{[^}]*?"url"\s*:\s*"([^"]+)"/) || [])[1] || null;
+    const year = (block.match(/"year"\s*:\s*(\d{4})/) || [])[1]
+      || (link.match(/-((?:19|20)\d{2})(?:-\d+)?$/) || [])[1] || null;
+    const type = link.startsWith("/show/") ? "show" : "movie";
+    const slug = link.split("/").pop();
+    if (!title) continue;
+    out.push({ id: `${type}/${slug}`, type, slug, title, poster: unwrapImage(img), year });
+  }
+  const byId = new Map();
+  for (const it of out) if (!byId.has(it.id)) byId.set(it.id, it);
+  return [...byId.values()];
+}
+
 // Kartu judul dari anchor /movie/{slug} atau /show/{slug} yang diikuti gambar.
 // Pola SSR (hasil render markdown maupun HTML mentah) konsisten:
 //   <a href="/movie/xxx"><h? >Judul</h?> ... <img src="images.plex.tv/photo?...">
