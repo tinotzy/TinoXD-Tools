@@ -473,13 +473,13 @@ export async function GET(request) {
     // ── Probe endpoint Discover (kategori & search JSON, bukan HTML) ─────
     if (action === "probe-discover") {
       const paths = {
-        genre: `https://discover.provider.plex.tv/hubs/promoted?contentDirectoryID=1&genre=horror`,
-        content: `https://discover.provider.plex.tv/content`,
         home: `https://discover.provider.plex.tv/hubs/sections/home`,
-        sections: `https://discover.provider.plex.tv/hubs/sections`,
         hub: `https://discover.provider.plex.tv/hubs/sections/home/top_watchlisted`,
-        providers: `https://discover.provider.plex.tv/search-providers`,
+        hubs: `https://discover.provider.plex.tv/hubs`,
+        hubsVod: `https://discover.provider.plex.tv/hubs?contentDirectoryID=vod`,
+        hubsPromoted: `https://discover.provider.plex.tv/hubs/promoted`,
         search: `https://discover.provider.plex.tv/library/search?query=samurai&searchProviders=discover&searchTypes=movies&limit=5`,
+        searchPlex: `https://discover.provider.plex.tv/library/search?query=samurai&searchProviders=PLEXAVOD&searchTypes=movies&limit=5`,
       };
       const which = searchParams.get("which") || "genre";
       const url = paths[which];
