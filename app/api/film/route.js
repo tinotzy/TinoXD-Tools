@@ -301,7 +301,7 @@ export async function GET(request) {
       if (!q) return fail("Kata kunci kosong.", 400);
       const html = await fetchHtmlBest(`${PLEX_BASE}/search?query=${encodeURIComponent(q)}`, (h) => parseSearch(h).length + parseHubJson(h).length);
       let items = parseSearch(html)
-        .filter((it) => it.type !== "person")
+        .filter((it) => it.type !== "person" && it.type !== "channel")
         .slice(0, 40);
       // Bila anchor kosong (halaman hasil render), pakai payload JSON.
       if (!items.length) items = parseHubJson(html).slice(0, 40);

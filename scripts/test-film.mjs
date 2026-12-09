@@ -183,6 +183,12 @@ t("parseHubJson menemukan film dari payload JSON", hj.some((c) => c.id === "movi
 t("parseHubJson menemukan show", hj.some((c) => c.id === "show/silo-2023" && c.title === "Silo"));
 t("parseHubJson dedup", hj.filter((c) => c.id === "movie/the-babadook-2014").length === 1);
 
+// Urutan persis produksi: id → link → title BERURUTAN (judul milik item itu,
+// bukan item berikutnya). Regresi off-by-one.
+const ORDER_HTML = `<script>{"id":"tv.plex.provider.vod-aaa","link":{"url":"/movie/the-babadook-2014","external":false},"title":"The Babadook","image":{"url":"b.jpg"}},{"id":"tv.plex.provider.vod-bbb","link":{"url":"/movie/silent-hill-2006","external":false},"title":"Silent Hill","image":{"url":"s.jpg"}}</script>`;
+const ord = parseHubJson(ORDER_HTML);
+t("judul tidak tertukar (off-by-one)", ord.find((c) => c.id === "movie/the-babadook-2014")?.title === "The Babadook" && ord.find((c) => c.id === "movie/silent-hill-2006")?.title === "Silent Hill");
+
 // Bentuk hasil render JS (React/Next): URL absolut + garis miring yang di-escape.
 const ESC_HTML = `<body>
 <a href="https:\\/\\/watch.plex.tv\\/movie\\/the-babadook-2014">The Babadook (2014)</a>
