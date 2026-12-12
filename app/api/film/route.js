@@ -220,7 +220,7 @@ async function vodStream(ratingKey, token, clientId) {
     url = key.startsWith("http") ? key : `https://vod.provider.plex.tv${key}`;
     if (!url.includes("X-Plex-Token=")) url += (url.includes("?") ? "&" : "?") + "X-Plex-Token=" + token;
   }
-  return { drm: isDrm || !url, url, title: md?.title || null };
+  return { drm: isDrm, url: isDrm ? null : url, title: md?.title || null };
 }
 
 // Katalog menggunakan JSON Discover, bukan judul yang ditebak dari HTML.
@@ -260,14 +260,16 @@ function discoverItems(list) {
   return [...byId.values()];
 }
 
-async function categoryItems(id) {
-  const data = await discoverFetch(`/library/categories/${encodeURIComponent(id)}/on-plex`);
+async function freeItems(path) {
+  const data = await discoverFetch(path);
   if (!Array.isArray(data?.MediaContainer?.Metadata)) {
     if (data?.MediaContainer?.size === 0) return [];
     throw new Error("Respons kategori Discover tidak valid.");
   }
-  return discoverItems(data.MediaContainer.Metadata);
+  return discoverItems(data.MediaContainer.Metadata).map((item) => ({ ...item, free: true }));
 }
+
+const categoryItems = (id) => freeItems(`/library/categories/${encodeURIComponent(id)}/on-plex`);
 
 export async function GET(request) {
   const { searchParams } = new URL(request.url);
@@ -304,13 +306,17 @@ export async function GET(request) {
 
     // Beranda menampilkan beberapa kategori gratis dari Discover.
     if (action === "home") {
-      const picks = ["action", "comedy", "drama", "horror"];
-      const results = await Promise.allSettled(picks.map((id) => categoryItems(id)));
+      const picks = ["action", "comedy", "drama", "horror", "thriller", "sci-fi", "romance", "animation"];
+      const shelvesToLoad = [
+        { id: "trending-plex", name: "Populer di Plex", load: () => freeItems("/hubs/sections/home/trending-plex?limit=100") },
+        ...picks.map((id) => ({ id, name: CATEGORIES.find(([c]) => c === id)?.[1] || id, load: () => categoryItems(id) })),
+      ];
+      const results = await Promise.allSettled(shelvesToLoad.map((shelf) => shelf.load()));
       if (results.every((r) => r.status === "rejected")) throw new Error("Katalog Discover tidak tersedia.");
       const shelves = results.flatMap((result, i) => {
         if (result.status !== "fulfilled" || !result.value.length) return [];
-        const id = picks[i];
-        return [{ id, name: CATEGORIES.find(([c]) => c === id)?.[1] || id, items: result.value.slice(0, 12) }];
+        const { id, name } = shelvesToLoad[i];
+        return [{ id, name, items: result.value }];
       });
       return ok({ shelves, categories: CATEGORIES.map(([id, name]) => ({ id, name })) }, { via: "discover" }, CACHE_LONG);
     }
