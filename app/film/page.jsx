@@ -88,9 +88,15 @@ export default function FilmPage() {
     setDetail(null); setSeasonEps({}); setActiveSeason(null); setLoading(true); setError("");
     try {
       const d = await api({ action: "detail", id: item.id });
-      setDetail({ ...d, id: item.id, type: item.type });
+      setDetail({ ...d, id: item.id, type: item.type, free: item.free || d.free, ratingKey: item.ratingKey || d.ratingKey });
       window.scrollTo({ top: 0 });
-    } catch (e) { setError(e.message); }
+    } catch (e) {
+      // Kartu katalog tetap bisa dibuka saat halaman detail Plex tidak dapat diambil.
+      if (item.title && item.id) {
+        setDetail({ ...item, backdrop: item.poster, seasons: [], sourceUrl: `https://watch.plex.tv/${item.id}`, detailUnavailable: true });
+        window.scrollTo({ top: 0 });
+      } else setError(e.message);
+    }
     finally { setLoading(false); }
   }
 
@@ -127,7 +133,7 @@ export default function FilmPage() {
     finally { setLoadingStream(false); }
   }
 
-  const playMovie = () => play({ id: detail.id }, { title: detail.title, poster: detail.backdrop });
+  const playMovie = () => play(detail.ratingKey ? { key: detail.ratingKey } : { id: detail.id }, { title: detail.title, poster: detail.backdrop });
   const playShow = () => play({ id: detail.id }, { title: `${detail.title} (E1)` });
   const playEpisode = (ep) => play({ id: ep.id }, { title: `${detail.title} — S${ep.season} E${ep.number}: ${ep.title}` });
   const openLiveChannel = (c) => play({ type: "live", slug: c.slug }, { title: c.name });
@@ -234,15 +240,16 @@ export default function FilmPage() {
                   {detail.rating && <span>★ {detail.rating}</span>}
                   {detail.contentRating && <span>{detail.contentRating}</span>}
                   {detail.duration && <span>{detail.duration}</span>}
-                  {detail.free ? <span>Gratis</span> : <span>Sewa/Tidak gratis</span>}
+                  {detail.free ? <span>Gratis di Plex</span> : <span>Ketersediaan belum dipastikan</span>}
                 </div>
                 {detail.genres?.length > 0 && <div className="anime-genres">{detail.genres.map((g) => <span key={g}>{g}</span>)}</div>}
+                {detail.detailUnavailable && <p>Detail lengkap tidak tersedia saat ini. Anda tetap dapat mencoba memutar judul ini.</p>}
                 {detail.synopsis && <p>{detail.synopsis}</p>}
                 {detail.directors?.length > 0 && <p><small>Sutradara: {detail.directors.map((d) => d.name).join(", ")}</small></p>}
                 <div className="detail-actions">
                   {isShow
                     ? <button onClick={playShow} disabled={loadingStream}>{loadingStream ? "Memuat…" : "▶ Tonton (E1)"}</button>
-                    : <button onClick={playMovie} disabled={loadingStream || !detail.free}>{loadingStream ? "Memuat…" : "▶ Tonton Gratis"}</button>}
+                    : <button onClick={playMovie} disabled={loadingStream}>{loadingStream ? "Memuat…" : "▶ Coba Tonton"}</button>}
                   <a href={detail.sourceUrl} target="_blank" rel="noreferrer"><button>Buka di Plex ↗</button></a>
                 </div>
                 {playerErr && <div className="comic-error">{playerErr}</div>}

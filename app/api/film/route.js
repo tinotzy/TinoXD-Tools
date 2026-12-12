@@ -1,4 +1,4 @@
-import { PLEX_BASE, CATEGORIES, LIVE_CATEGORIES, proxImg, parseTitleCards, parseCategories, parseDetail, parseEpisodes, parseSearch, parseLiveChannels, parseHubJson } from "../../lib/plex";
+import { PLEX_BASE, CATEGORIES, LIVE_CATEGORIES, proxImg, parseDetail, parseEpisodes, parseLiveChannels } from "../../lib/plex";
 import { MAX_IMAGE_BYTES, imageContentType, imageProxyHeaders, limitStream, rejectOversized } from "../../lib/imageProxy";
 
 export const maxDuration = 60; // jalur proxy berjenjang butuh waktu lebih dari default
@@ -139,20 +139,6 @@ async function fetchHtml(target) {
   throw new Error(lastErr);
 }
 
-// Kartu judul dari HTML: gabungkan anchor SSR + payload JSON (proxy render
-// sering hanya memuat salah satunya). Dedup per id.
-function titleCards(html) {
-  const anchor = parseTitleCards(html);
-  const hub = parseHubJson(html);
-  const byId = new Map();
-  for (const it of [...hub, ...anchor]) {
-    const prev = byId.get(it.id);
-    if (!prev) { byId.set(it.id, it); continue; }
-    byId.set(it.id, { ...prev, title: prev.title || it.title, poster: prev.poster || it.poster, year: prev.year || it.year });
-  }
-  return [...byId.values()].filter((it) => it.title);
-}
-
 // Seperti fetchHtml, tetapi TIDAK berhenti di jalur pertama yang sukses:
 // jalur divalidasi dengan `count(html)`; jalur pertama dengan hasil > 0 yang
 // dipakai. Ini penting untuk halaman katalog — struktur HTML tiap proxy bisa
@@ -234,8 +220,56 @@ async function vodStream(ratingKey, token, clientId) {
     url = key.startsWith("http") ? key : `https://vod.provider.plex.tv${key}`;
     if (!url.includes("X-Plex-Token=")) url += (url.includes("?") ? "&" : "?") + "X-Plex-Token=" + token;
   }
-  return { drm: isDrm || !url, url, title: md?.title || null };
+  return { drm: isDrm, url: isDrm ? null : url, title: md?.title || null };
 }
+
+// Katalog menggunakan JSON Discover, bukan judul yang ditebak dari HTML.
+const DISCOVER_BASE = "https://discover.provider.plex.tv";
+
+async function discoverFetch(path) {
+  let { token, clientId } = await getPlexToken();
+  let res = await fetch(`${DISCOVER_BASE}${path}`, {
+    headers: plexHeaders(token, clientId), signal: AbortSignal.timeout(15000),
+  });
+  if (res.status === 401 || res.status === 403) {
+    ({ token, clientId } = await getPlexToken(true));
+    res = await fetch(`${DISCOVER_BASE}${path}`, {
+      headers: plexHeaders(token, clientId), signal: AbortSignal.timeout(15000),
+    });
+  }
+  if (!res.ok) throw new Error(`Discover HTTP ${res.status}`);
+  return res.json();
+}
+
+function mapDiscoverItem(md) {
+  if (!md || !["movie", "show"].includes(md.type) || !md.title ||
+      !/^[a-z0-9-]{2,80}$/.test(md.slug || "")) return null;
+  const poster = md.thumb || md.Image?.find((image) => image.type === "coverPoster")?.url || null;
+  return {
+    id: `${md.type}/${md.slug}`, type: md.type, slug: md.slug, title: md.title,
+    poster: proxImg(poster), year: md.year || null, ratingKey: md.ratingKey || null,
+  };
+}
+
+function discoverItems(list) {
+  const byId = new Map();
+  for (const md of list || []) {
+    const item = mapDiscoverItem(md);
+    if (item && !byId.has(item.id)) byId.set(item.id, item);
+  }
+  return [...byId.values()];
+}
+
+async function freeItems(path) {
+  const data = await discoverFetch(path);
+  if (!Array.isArray(data?.MediaContainer?.Metadata)) {
+    if (data?.MediaContainer?.size === 0) return [];
+    throw new Error("Respons kategori Discover tidak valid.");
+  }
+  return discoverItems(data.MediaContainer.Metadata).map((item) => ({ ...item, free: true }));
+}
+
+const categoryItems = (id) => freeItems(`/library/categories/${encodeURIComponent(id)}/on-plex`);
 
 export async function GET(request) {
   const { searchParams } = new URL(request.url);
@@ -270,43 +304,43 @@ export async function GET(request) {
       return ok(CATEGORIES.map(([id, name]) => ({ id, name })), {}, CACHE_LONG);
     }
 
-    // ── Beranda: beberapa kategori populer ───────────────────────────────
+    // Beranda menampilkan beberapa kategori gratis dari Discover.
     if (action === "home") {
-      const picks = ["action", "comedy", "drama", "horror"];
-      const shelves = [];
-      for (const id of picks) {
-        try {
-          const html = await fetchHtmlBest(`${PLEX_BASE}/on-demand/category/${id}`, (h) => titleCards(h).length);
-          const items = titleCards(html).slice(0, 12).map((it) => ({ ...it, poster: proxImg(it.poster) }));
-          if (items.length) shelves.push({ id, name: (CATEGORIES.find(([c]) => c === id) || [])[1] || id, items });
-        } catch { /* lewati kategori yang gagal */ }
-      }
-      return ok({ shelves, categories: CATEGORIES.map(([id, name]) => ({ id, name })) }, {}, CACHE_LONG);
+      const picks = ["action", "comedy", "drama", "horror", "thriller", "sci-fi", "romance", "animation"];
+      const shelvesToLoad = [
+        { id: "trending-plex", name: "Populer di Plex", load: () => freeItems("/hubs/sections/home/trending-plex?limit=100") },
+        ...picks.map((id) => ({ id, name: CATEGORIES.find(([c]) => c === id)?.[1] || id, load: () => categoryItems(id) })),
+      ];
+      const results = await Promise.allSettled(shelvesToLoad.map((shelf) => shelf.load()));
+      if (results.every((r) => r.status === "rejected")) throw new Error("Katalog Discover tidak tersedia.");
+      const shelves = results.flatMap((result, i) => {
+        if (result.status !== "fulfilled" || !result.value.length) return [];
+        const { id, name } = shelvesToLoad[i];
+        return [{ id, name, items: result.value }];
+      });
+      return ok({ shelves, categories: CATEGORIES.map(([id, name]) => ({ id, name })) }, { via: "discover" }, CACHE_LONG);
     }
 
-    // ── Daftar judul per kategori ────────────────────────────────────────
     if (action === "category") {
       const id = (searchParams.get("id") || "action").toLowerCase();
       if (!/^[a-z-]{2,24}$/.test(id)) return fail("Kategori tidak valid.", 400);
-      const html = await fetchHtmlBest(`${PLEX_BASE}/on-demand/category/${encodeURIComponent(id)}`, (h) => titleCards(h).length);
-      const items = titleCards(html).map((it) => ({ ...it, poster: proxImg(it.poster) }));
-      let categories = parseCategories(html).filter((c) => c.id !== id && c.id !== "all");
-      if (!categories.length) categories = CATEGORIES.map(([cid, name]) => ({ id: cid, name }));
-      return ok({ id, name: (CATEGORIES.find(([c]) => c === id) || [])[1] || id, items, categories }, {}, CACHE_LONG);
+      const items = await categoryItems(id);
+      const categories = CATEGORIES.map(([cid, name]) => ({ id: cid, name }));
+      return ok({ id, name: CATEGORIES.find(([c]) => c === id)?.[1] || id, items, categories }, { via: "discover" }, CACHE_LONG);
     }
 
-    // ── Pencarian ────────────────────────────────────────────────────────
     if (action === "search") {
       const q = (searchParams.get("q") || "").trim().slice(0, 80);
       if (!q) return fail("Kata kunci kosong.", 400);
-      const html = await fetchHtmlBest(`${PLEX_BASE}/search?query=${encodeURIComponent(q)}`, (h) => parseSearch(h).length + parseHubJson(h).length);
-      let items = parseSearch(html)
-        .filter((it) => it.type !== "person" && it.type !== "channel")
-        .slice(0, 40);
-      // Bila anchor kosong (halaman hasil render), pakai payload JSON.
-      if (!items.length) items = parseHubJson(html).slice(0, 40);
-      items = items.map((it) => ({ ...it, poster: proxImg(it.poster) }));
-      return ok({ query: q, items });
+      const params = new URLSearchParams({ query: q, searchProviders: "discover", searchTypes: "movies,tv", limit: "40" });
+      const data = await discoverFetch(`/library/search?${params}`);
+      const groups = data?.MediaContainer?.SearchResults;
+      if (!Array.isArray(groups)) {
+        if (data?.MediaContainer?.size === 0) return ok({ query: q, items: [] }, { via: "discover" });
+        throw new Error("Respons pencarian Discover tidak valid.");
+      }
+      const metadata = groups.flatMap((group) => (group.SearchResult || []).map((result) => result.Metadata));
+      return ok({ query: q, items: discoverItems(metadata).slice(0, 40) }, { via: "discover" });
     }
 
     // ── Detail film / serial / season / episode ─────────────────────────
@@ -447,128 +481,6 @@ export async function GET(request) {
           "Access-Control-Allow-Origin": "*",
         },
       });
-    }
-
-    // ── Probe root provider Plex (temukan fitur/endpoint resmi) ──────────
-    if (action === "probe") {
-      const roots = {
-        metadata: "https://metadata.provider.plex.tv/",
-        epg: "https://epg.provider.plex.tv/",
-        vod: "https://vod.provider.plex.tv/",
-        discover: "https://discover.provider.plex.tv/",
-      };
-      const target = roots[searchParams.get("target") || ""];
-      if (!target) return fail("Target tidak dikenal.", 400);
-      const { token, clientId } = await getPlexToken();
-      const res = await fetch(target, { headers: plexHeaders(token, clientId), signal: AbortSignal.timeout(15000) });
-      const text = await res.text();
-      let features = null;
-      try {
-        const feats = JSON.parse(text)?.MediaProvider?.Feature;
-        if (Array.isArray(feats)) features = feats.map((f) => Object.keys(f).join("+")).slice(0, 24);
-      } catch { /* bukan JSON */ }
-      return json({ ok: true, status: res.status, features, body: text.slice(0, 2000) }, 200, "no-store");
-    }
-
-    // ── Probe endpoint Discover (JSON, bukan HTML) — path dari query ─────
-    if (action === "probe-discover") {
-      const path = searchParams.get("path") || "/hubs/sections/home";
-      // Validasi ketat: hanya path relatif aman (tanpa .. atau host).
-      if (!/^\/[a-zA-Z0-9\-/_=?&.,%]*$/.test(path) || path.includes("..")) return fail("Path tidak diizinkan.", 400);
-      const url = `https://discover.provider.plex.tv${path}`;
-      const { token, clientId } = await getPlexToken();
-      const res = await fetch(url, { headers: plexHeaders(token, clientId), signal: AbortSignal.timeout(15000) });
-      const text = await res.text();
-      return json({ ok: res.ok, status: res.status, body: text.slice(0, 5000) }, 200, "no-store");
-    }
-
-    // ── Debug (diagnosis struktur HTML mentah; hanya prefix path tertentu) ─
-    if (action === "debug") {
-      const path = searchParams.get("path") || "";
-      if (!/^\/(on-demand\/category|movie|show|live-tv|search)[a-z0-9\-/=?&]*$/i.test(path)) {
-        return fail("Path debug tidak diizinkan.", 400);
-      }
-      const htmlText = await fetchHtml(PLEX_BASE + path);
-      const idx = htmlText.search(/\/(movie|show)\/[a-z0-9-]+/i);
-      const excerpt = idx >= 0 ? htmlText.slice(Math.max(0, idx - 300), idx + 1500) : htmlText.slice(0, 1500);
-      // Jalankan parser di sisi server agar terlihat hasilnya pada HTML asli.
-      const anchorProbe = htmlText.match(/<a\s[^>]{0,400}?\/(?:movie|show)\/[a-z0-9-]+[^>]{0,200}?>/i);
-      // Konteks penuh di sekitar judul film pertama (struktur anchor sebenarnya).
-      const tIdx = htmlText.search(/The Babadook|\/movie\//i);
-      const titleCtx = tIdx >= 0 ? htmlText.slice(Math.max(0, tIdx - 700), tIdx + 700) : null;
-      return json({
-        ok: true, via: lastVia, length: htmlText.length,
-        counts: {
-          titleCards: parseTitleCards(htmlText).length,
-          categories: parseCategories(htmlText).length,
-          liveChannels: parseLiveChannels(htmlText).length,
-          search: parseSearch(htmlText).length,
-        },
-        anchorProbe: anchorProbe?.[0] || null,
-        titleCtx,
-        excerpt,
-      }, 200, "no-store");
-    }
-
-    // ── Debug struktur anchor di sekitar judul film (untuk perbaikan parser) ─
-    if (action === "debug-anchors") {
-      const path = searchParams.get("path") || "/on-demand/category/horror";
-      if (!/^\/(on-demand\/category|search)[a-z0-9\-\/=?&]*$/i.test(path)) return fail("Path tidak diizinkan.", 400);
-      const htmlText = await fetchHtml(PLEX_BASE + path);
-      // Pola yang sebenarnya ada di HTML (tanpa karakter < agar respons tak terpotong).
-      const absMatch = htmlText.match(/https:\/\/watch\.plex\.tv\/(?:movie|show)\/[a-z0-9-]+/i)?.[0] || null;
-      const relMatch = htmlText.match(/href=["']\/(?:movie|show)\/[a-z0-9-]+["']/i)?.[0] || null;
-      const escMatch = htmlText.match(/(\\+\/)(?:movie|show)(\\+\/)?[a-z0-9-]/i)?.[0] || null;
-      const wdMatch = htmlText.match(/[a-z0-9_-]{0,20}\/(?:movie|show)\/[a-z0-9-]+/i)?.[0] || null;
-      return json({ ok: true, via: lastVia, length: htmlText.length, absMatch, relMatch, escMatch, wdMatch,
-        titleCards: parseTitleCards(htmlText).length }, 200, "no-store");
-    }
-
-    // ── Debug per-jalur: via + jumlah kartu tiap hop (ungkap jalur terbaik) ─
-    if (action === "debug-hops") {
-      const path = searchParams.get("path") || "/on-demand/category/horror";
-      if (!/^\/(on-demand\/category|search)[a-z0-9\-\/=?&]*$/i.test(path)) return fail("Path tidak diizinkan.", 400);
-      const target = PLEX_BASE + path;
-      const hops = [];
-      for (const p of keyProxies()) hops.push({ name: p.name, url: p.wrap(target), h: headers });
-      for (const p of FREE_PROXIES) hops.push({ name: p.name, url: p.wrap(target), h: headers });
-      hops.push({ name: "direct", url: target, h: headers });
-      const results = [];
-      for (const hop of hops) {
-        try {
-          const res = await fetch(hop.url, { headers: hop.h, signal: AbortSignal.timeout(25000) });
-          const text = res.ok ? await res.text() : "";
-          results.push({
-            hop: hop.name, status: res.status, length: text.length,
-            titleCards: text ? parseTitleCards(text).length : 0,
-            anchorProbe: text ? (text.match(/<a\s[^>]{0,400}?\/(?:movie|show)\/[a-z0-9-]+[^>]{0,200}?>/i)?.[0] || null) : null,
-          });
-        } catch (e) {
-          results.push({ hop: hop.name, error: e.message });
-        }
-      }
-      return json({ ok: true, results }, 200, "no-store");
-    }
-
-    // ── Debug konteks base64 di sekitar anchor film (tak terpotong < >) ────
-    if (action === "debug-ctx") {
-      const path = searchParams.get("path") || "/on-demand/category/horror";
-      if (!/^\/(on-demand\/category|search)[a-z0-9\-\/=?&]*$/i.test(path)) return fail("Path tidak diizinkan.", 400);
-      const htmlText = await fetchHtml(PLEX_BASE + path);
-      const i = htmlText.search(/\/movie\/[a-z0-9-]+/i);
-      const ctx = i >= 0 ? htmlText.slice(Math.max(0, i - 400), i + 200) : "";
-      // Diagnosis karakter demi karakter di sekitar anchor: adakah <a dan href?
-      const back = htmlText.slice(Math.max(0, i - 600), i + 60);
-      const diag = {
-        hasLtA: /<a[\s>]/i.test(back), hasHref: /href/i.test(back),
-        lastLtAIdx: back.toLowerCase().lastIndexOf("<a"),
-        // 80 char tepat sebelum "/movie" (di-base64 agar tak terpotong).
-        before80: Buffer.from(htmlText.slice(Math.max(0, i - 80), i), "utf-8").toString("base64"),
-        // 1500 char sebelum anchor — untuk melihat posisi title/image sebenarnya.
-        before1500: Buffer.from(htmlText.slice(Math.max(0, i - 1500), i), "utf-8").toString("base64"),
-      };
-      return json({ ok: true, via: lastVia, diag, b64: Buffer.from(ctx, "utf-8").toString("base64"),
-        titleCards: parseTitleCards(htmlText).length }, 200, "no-store");
     }
 
     return fail("Aksi tidak dikenal.", 400);
